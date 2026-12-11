@@ -72,7 +72,6 @@ def _is_valid_symbol(symbol: str) -> bool:
     return bool(parts) and all(p.isidentifier() for p in parts)
 
 
-
 def _extract_replacement(note: str) -> str | None:
     """Extract replacement symbol or function from deprecation note.
 
@@ -89,15 +88,11 @@ def _extract_replacement(note: str) -> str | None:
         re.IGNORECASE,
     ):
         candidate = match.group(1).strip().rstrip(".,;:")
-        if (
-            candidate.lower() not in _REPLACEMENT_STOPWORDS
-            and _is_valid_symbol(candidate)
+        if candidate.lower() not in _REPLACEMENT_STOPWORDS and _is_valid_symbol(
+            candidate
         ):
             return candidate
     return None
-
-
-
 
 
 def _combine_notes(inline: str | None, contiguous: str | None) -> str | None:
@@ -234,6 +229,8 @@ class SemanticExtractorVisitor(NodeVisitor):
 
     def _get_node_text(self, node: Any) -> str:
         """Extract plain text recursively from an inline or block node."""
+        if hasattr(node, "plain_text"):
+            return str(node.plain_text)
         if hasattr(node, "value"):
             return str(node.value)
         if hasattr(node, "inlines") and node.inlines:
@@ -251,7 +248,9 @@ class SemanticExtractorVisitor(NodeVisitor):
         style = attrs.get("style", "")
         pos_1 = attrs.get("1", "")
         title_text = ""
-        if hasattr(node, "title") and node.title:
+        if hasattr(node, "title_text") and node.title_text:
+            title_text = node.title_text.strip().lower()
+        elif hasattr(node, "title") and node.title:
             title_text = self._get_node_text(node.title).strip().lower()
 
         candidates = [
@@ -307,9 +306,7 @@ class SemanticExtractorVisitor(NodeVisitor):
             name = clean_term.strip("`").strip()
 
         desc = desc_text.strip()
-        type_match = re.match(
-            r"^\s*\(([^)]+)\)\s*(?:[-:]\s*)?(.*)$", desc, re.DOTALL
-        )
+        type_match = re.match(r"^\s*\(([^)]+)\)\s*(?:[-:]\s*)?(.*)$", desc, re.DOTALL)
         if type_match:
             raw_type, remaining_desc = type_match.groups()
             desc = remaining_desc.strip()
@@ -327,8 +324,10 @@ class SemanticExtractorVisitor(NodeVisitor):
         )
         if default_match:
             default_val = (
-                default_match.group(1) or default_match.group(2) or ""
-            ).rstrip(".").strip()
+                (default_match.group(1) or default_match.group(2) or "")
+                .rstrip(".")
+                .strip()
+            )
 
         is_required = default_val is None and not optional
 
@@ -341,7 +340,6 @@ class SemanticExtractorVisitor(NodeVisitor):
             is_required=is_required,
             raw_entry=raw_entry,
         )
-
 
     def _parse_return_term(
         self, term_text: str, desc_text: str, raw_entry: Any = None
@@ -524,10 +522,11 @@ class SemanticExtractorVisitor(NodeVisitor):
                 name = getattr(block, "attribute_name", "").lower()
                 val = str(getattr(block, "value", "") or "").strip()
                 note: str | None = None
-                if (
-                    name in ("versionadded", "versionchanged", "deprecated")
-                    and i + 1 < len(blocks)
-                ):
+                if name in (
+                    "versionadded",
+                    "versionchanged",
+                    "deprecated",
+                ) and i + 1 < len(blocks):
                     next_block = blocks[i + 1]
                     if getattr(next_block, "name", "") == "paragraph" and isinstance(
                         next_block, Paragraph
@@ -554,7 +553,6 @@ class SemanticExtractorVisitor(NodeVisitor):
             else:
                 for child in coll:
                     self.visit(child, **kwargs)
-
 
     def visit_attribute_entry(self, node: Any) -> None:
         """Visit an individual AttributeEntry node."""
@@ -591,9 +589,7 @@ class SemanticExtractorVisitor(NodeVisitor):
         while i < len(lines):
             line = lines[i]
             stripped = line.strip()
-            attr_match = re.match(
-                r"^:(!)?([a-zA-Z0-9_-]+)(!)?:(?:\s*(.*))?$", stripped
-            )
+            attr_match = re.match(r"^:(!)?([a-zA-Z0-9_-]+)(!)?:(?:\s*(.*))?$", stripped)
             if attr_match:
                 is_negated = bool(attr_match.group(1) or attr_match.group(3))
                 attr_name = attr_match.group(2).lower()
@@ -725,4 +721,3 @@ class SemanticExtractorVisitor(NodeVisitor):
                     attributes=attrs,
                 )
             )
-

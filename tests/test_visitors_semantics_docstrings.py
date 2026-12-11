@@ -9,7 +9,6 @@ from asciidocstring.visitors import ReSTSerializerVisitor, TestBlockExtractorVis
 TestBlockExtractorVisitor.__test__ = False
 
 
-
 def test_test_block_extractor_init_docstring() -> None:
     doc = inspect.getdoc(TestBlockExtractorVisitor.__init__)
     assert doc is not None

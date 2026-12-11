@@ -127,6 +127,7 @@ def test_list_serialization_trailing_blank_line() -> None:
     assert expected in rest
 
     import docutils.core
+
     settings = {"warning_stream": None, "halt_level": 2}
     # docutils should parse without WARNING/2 (Bullet list ends without a blank line)
     docutils.core.publish_parts(rest, writer_name="html", settings_overrides=settings)
@@ -241,9 +242,9 @@ def test_consecutive_multiline_description_lists_serialization() -> None:
 
     # Verify that docutils parses it with no unexpected warnings or errors
     import docutils.core
+
     settings = {"warning_stream": None, "halt_level": 2}  # halt_level=2 is WARNING
     docutils.core.publish_parts(rest, writer_name="html", settings_overrides=settings)
-
 
 
 def test_admonitions_serialization() -> None:
@@ -321,9 +322,9 @@ def test_description_lists_edge_cases_and_coverage() -> None:
     # Cover line 142: unrecognized node name (not text, span, or ref)
     class UnknownNode:
         name = "unknown"
+
     res = visitor.render_inline(UnknownNode())
     assert res == ""
-
 
 
 def test_visit_list_trailing_blank_line_regression_issue_9() -> None:

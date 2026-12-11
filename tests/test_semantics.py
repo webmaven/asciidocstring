@@ -132,8 +132,7 @@ def test_parse_leading_summary_and_description() -> None:
     doc = asciidocstring.parse(docstring)
     assert doc.summary == "Short summary line."
     assert (
-        doc.description
-        == "Short summary line.\n\n"
+        doc.description == "Short summary line.\n\n"
         "Second paragraph with more details.\n\n"
         "Third paragraph before parameters."
     )
@@ -241,17 +240,13 @@ def test_parse_node_text_and_admonition_edge_cases() -> None:
     # Test node with terms
     term_node_a = type("MockTerm", (), {"value": "term_a"})()
     term_node_b = type("MockTerm", (), {"value": "term_b"})()
-    mock_terms_node = type(
-        "MockTermsNode", (), {"terms": [term_node_a, term_node_b]}
-    )()
+    mock_terms_node = type("MockTermsNode", (), {"terms": [term_node_a, term_node_b]})()
     assert visitor._get_node_text(mock_terms_node) == "term_aterm_b"
 
     # Test visit_admonition with deprecated role
     mock_adm = Admonition(
         variant="deprecated",
-        blocks=[
-            type("MockBlock", (), {"value": "Deprecated in version 1.0: Old"})()
-        ],
+        blocks=[type("MockBlock", (), {"value": "Deprecated in version 1.0: Old"})()],
     )
     visitor.visit_admonition(mock_adm)
     assert visitor.deprecated is not None
@@ -783,6 +778,7 @@ def test_absent_version_fields_are_none() -> None:
 def test_document_version_properties() -> None:
     # Verify top-level exports
     from asciidocstring import DeprecationDoc, VersionDoc
+
     assert VersionDoc is not None
     assert DeprecationDoc is not None
 
@@ -885,9 +881,7 @@ def test_embedded_attribute_entry_in_paragraph() -> None:
     visitor.visit_paragraph(para)
     assert visitor.version_added is not None
     assert visitor.version_added.version == "1.2.0"
-    assert (
-        visitor.version_added.note == "Feature note line 1. Feature note line 2."
-    )
+    assert visitor.version_added.note == "Feature note line 1. Feature note line 2."
     assert visitor._leading_paragraphs == ["Leading paragraph text."]
 
 
@@ -898,9 +892,7 @@ def test_extract_replacement_word_boundary_and_patterns() -> None:
     # Words containing "use" like "because" must not trigger false positives
     assert _extract_replacement("Deprecated because of security reasons.") is None
     assert (
-        _extract_replacement(
-            "Deprecated because reasons. Use the new_func() instead."
-        )
+        _extract_replacement("Deprecated because reasons. Use the new_func() instead.")
         == "new_func()"
     )
 
@@ -977,9 +969,7 @@ def test_non_role_and_experimental_contiguous_paragraph_not_consumed() -> None:
     Detailed explanation of experimental algorithm.
     """)
     assert doc_experimental.is_experimental is True
-    assert (
-        doc_experimental.summary == "This is an experimental calculation function."
-    )
+    assert doc_experimental.summary == "This is an experimental calculation function."
     assert doc_experimental.description == (
         "This is an experimental calculation function.\n\n"
         "Detailed explanation of experimental algorithm."
@@ -1030,15 +1020,7 @@ def test_embedded_experimental_and_negation_in_paragraph() -> None:
 
     # :experimental: embedded does not consume trailing text as note
     para_exp = Paragraph(
-        inlines=[
-            Text(
-                value=(
-                    "Leading text.\n"
-                    ":experimental:\n"
-                    "Trailing text."
-                )
-            )
-        ]
+        inlines=[Text(value=("Leading text.\n:experimental:\nTrailing text."))]
     )
     vis_exp = SemanticExtractorVisitor()
     vis_exp.visit_paragraph(para_exp)
@@ -1088,7 +1070,6 @@ def test_embedded_experimental_and_negation_in_paragraph() -> None:
     assert vis_consec._leading_paragraphs == ["Leading text."]
 
 
-
 def test_extract_replacement_new_is_stopword() -> None:
     """'new' must not be extracted as a replacement symbol."""
     doc = asciidocstring.parse("""
@@ -1123,4 +1104,3 @@ def test_handle_attribute_role_ast_negation_trailing_bang() -> None:
     # Simulate what asciidoctrine may produce for :experimental!:
     vis._handle_attribute_role("experimental!", "")  # noqa: SLF001
     assert vis.is_experimental is False
-

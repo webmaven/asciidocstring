@@ -13,7 +13,6 @@ __all__ = [
 ]
 
 
-
 class TestBlockExtractorVisitor(NodeVisitor):
     """AST visitor to locate and extract Python test blocks from a docstring.
 
@@ -76,13 +75,17 @@ class TestBlockExtractorVisitor(NodeVisitor):
             if self.requires_test_marker and not has_test_marker:
                 return  # Skip since test marker is required but not present
 
-            # Extract content from Text inline nodes
-            content_parts = [
-                f"<{inline.value}>" if isinstance(inline, Callout) else inline.value
-                for inline in node.inlines
-                if hasattr(inline, "value")
-            ]
-            content = "".join(content_parts)
+            # Extract content using stripped_code (with fallback to plain_text)
+            content = getattr(node, "stripped_code", None)
+            if content is None:
+                content = getattr(node, "plain_text", None)
+            if content is None:
+                content_parts = [
+                    f"<{inline.value}>" if isinstance(inline, Callout) else inline.value
+                    for inline in node.inlines
+                    if hasattr(inline, "value")
+                ]
+                content = "".join(content_parts)
 
             # Identify interactive session
             is_interactive = ">>> " in content
@@ -240,10 +243,12 @@ class ReSTSerializerVisitor(NodeVisitor):
         attrs = node.attributes or {}
         lang = attrs.get("language", "python")
 
-        content_parts = [
-            inline.value for inline in node.inlines if hasattr(inline, "value")
-        ]
-        content = "".join(content_parts)
+        content = getattr(node, "plain_text", None)
+        if content is None:
+            content_parts = [
+                inline.value for inline in node.inlines if hasattr(inline, "value")
+            ]
+            content = "".join(content_parts)
 
         indent = " " * self._indent_level
         self.output.append(f"{indent}.. code-block:: {lang}\n\n")
@@ -348,10 +353,11 @@ class ReSTSerializerVisitor(NodeVisitor):
         """Render table blocks using Sphinx list-table directives."""
         indent = " " * self._indent_level
         title = ""
-        if hasattr(node, "title") and node.title:
+        if getattr(node, "title_text", None):
+            title = f" {node.title_text}"
+        elif hasattr(node, "title") and node.title:
             title_text = "".join(
-                self.render_inline(inl)
-                for inl in getattr(node.title, "inlines", [])
+                self.render_inline(inl) for inl in getattr(node.title, "inlines", [])
             )
             title = f" {title_text}"
 
@@ -381,4 +387,3 @@ class ReSTSerializerVisitor(NodeVisitor):
                 else:
                     self.output.append(f"{body_indent}{prefix}\n")
         self.output.append("\n")
-

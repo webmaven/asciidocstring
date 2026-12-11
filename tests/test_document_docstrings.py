@@ -128,9 +128,9 @@ def test_asciidocstring_document_properties_docstrings() -> None:
         doc = inspect.getdoc(prop)
         assert doc is not None, f"Docstring missing for property {prop_name}"
         assert "[returns]" in doc, f"[returns] missing in docstring for {prop_name}"
-        assert (
-            expected_term in doc
-        ), f"Expected term '{expected_term}' not in docstring for {prop_name}"
+        assert expected_term in doc, (
+            f"Expected term '{expected_term}' not in docstring for {prop_name}"
+        )
 
         # Verify self-parsing
         parsed = asciidocstring.parse(doc)

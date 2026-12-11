@@ -168,6 +168,8 @@ def test_to_asciidoc_empty_sections() -> None:
     ]
     adoc = to_asciidoc(sections)
     assert adoc == ""
+
+
 def test_griffe_named_returns_and_yields() -> None:
     docstring = """
     Returns:
@@ -225,5 +227,3 @@ def test_griffe_bridge_is_required_round_trip() -> None:
     assert doc_sections.parameters[1].name == "opt"
     assert doc_sections.parameters[1].is_required is False
     assert doc_sections.parameters[1].optional is True
-
-

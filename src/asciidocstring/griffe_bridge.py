@@ -41,7 +41,6 @@ def to_asciidoc(sections: Sequence[Union["griffe.DocstringSection", Any]]) -> st
     """
     blocks: list[str] = []
 
-
     for section in sections:
         kind = getattr(section, "kind", None)
         kind_value = getattr(kind, "value", str(kind))
@@ -52,7 +51,10 @@ def to_asciidoc(sections: Sequence[Union["griffe.DocstringSection", Any]]) -> st
                 blocks.append(text)
 
         elif kind_value in (
-            "parameters", "other parameters", "other_parameters", "attributes"
+            "parameters",
+            "other parameters",
+            "other_parameters",
+            "attributes",
         ):
             # Normalise "other parameters" (griffe's canonical name) to
             # "other_parameters"
@@ -109,9 +111,7 @@ def to_asciidoc(sections: Sequence[Union["griffe.DocstringSection", Any]]) -> st
                 else:
                     example_code = str(item)
                 code_block = (
-                    "[source,python,test]\n----\n"
-                    + example_code.strip()
-                    + "\n----"
+                    "[source,python,test]\n----\n" + example_code.strip() + "\n----"
                 )
                 blocks.append(code_block)
 

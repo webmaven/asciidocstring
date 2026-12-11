@@ -4,8 +4,7 @@ import inspect
 import warnings
 from typing import TYPE_CHECKING, Any
 
-from asciidoctrine import AsciiDocSyntaxError
-from asciidoctrine.lark_parser import parse_to_ast
+from asciidoctrine import AsciiDocSyntaxError, parse_to_ast
 
 from .models import (
     DeprecationDoc,
@@ -398,7 +397,6 @@ class AsciiDocStringDocument:
         if self._parse_failed:
             return False
         return self.semantics.is_experimental
-
 
 
 def parse(docstring: str, safe_mode: bool = False) -> AsciiDocStringDocument:

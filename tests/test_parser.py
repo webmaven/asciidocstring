@@ -127,5 +127,3 @@ def test_document_repr_and_str() -> None:
         "<AsciiDocStringDocument status='parse_failed' summary=''>"
     )
     assert str(failed_doc) == failed_doc.clean_source
-
-
