@@ -43,11 +43,11 @@ Docstrings are the frontline interface between library authors and developers. W
 | `Defaults to 42.`
 | `default: 42`
 
-| *Deprecation*
-| `[deprecated]` +
-  `====` +
-  `Deprecated in version 2.0: Reason.` +
-  `====`
+| *Deprecation & Versioning*
+| `[.deprecated]` +
+  `.2.0` +
+  `WARNING: Reason.` +
+  _or_ `[.versionadded]`, `[deprecated]`
 | *Inline note in description*
 | `.. deprecated:: 2.0` +
   `   Reason.`
@@ -298,11 +298,55 @@ Document module-level variables, class variables, or instance attributes under `
 `retry_strategy` (Callable):: Custom retry handler callback. default is `exponential_backoff`.
 ----
 
-=== Deprecation Notices (`[deprecated]`)
+=== Deprecation Notices (`[deprecated]`, `[.deprecated]`)
 
-Mark deprecated functions, classes, arguments, or behaviors using `[deprecated]` blocks or admonitions. The parser automatically extracts the targeted version and deprecation reason.
+Mark deprecated functions, classes, arguments, or behaviors using role-annotated admonitions (`[.deprecated]`), style blocks (`[deprecated]`), or attribute entries (`:deprecated:`). The parser automatically extracts the targeted version, replacement, and deprecation reason, and renders them directly to Sphinx `.. deprecated::` directives.
 
-==== Admonition Block Format (Recommended)
+==== Role Admonitions (Recommended)
+
+Admonitions can be annotated with the `[.deprecated]` role shorthand on standard single-line admonitions:
+
+[source,asciidoc]
+----
+[.deprecated]
+WARNING: Deprecated in version 2.0. Use `new_function` instead.
+----
+
+With an optional title specifying the version:
+
+[source,asciidoc]
+----
+[.deprecated]
+.2.0
+WARNING: Use `new_function` instead.
+----
+
+Multi-line block admonitions using example delimiters (`====`):
+
+[source,asciidoc]
+----
+[.deprecated]
+[WARNING]
+====
+Deprecated in version 2.4.0: Use `execute_query_async` instead.
+====
+----
+
+Or with an explicit version block title:
+
+[source,asciidoc]
+----
+[.deprecated]
+[WARNING]
+.2.4.0
+====
+Use `execute_query_async` instead.
+====
+----
+
+==== Style Block or Paragraph Format
+
+Standard style-positional blocks are also supported:
 
 [source,asciidoc]
 ----
@@ -328,6 +372,77 @@ Or as a direct paragraph:
 ----
 [deprecated]
 Deprecated in version 1.5: Pass explicit `encoding` parameter.
+----
+
+=== Version Lifecycle & Change Tracking (`[.versionadded]`, `[.versionchanged]`)
+
+Track additions and modifications across releases using role-annotated admonitions or document-level attribute entries. These are translated directly into Sphinx `.. versionadded::` and `.. versionchanged::` directives during documentation builds.
+
+==== Version Added (`[.versionadded]`)
+
+Annotate a single-line or multi-line admonition with `[.versionadded]`:
+
+[source,asciidoc]
+----
+[.versionadded]
+NOTE: Added in version 1.0. Supports concurrent batch processing.
+----
+
+With an optional version title specifying the target release version:
+
+[source,asciidoc]
+----
+[.versionadded]
+.1.0
+NOTE: Supports concurrent batch processing.
+----
+
+Or as a multi-line block admonition:
+
+[source,asciidoc]
+----
+[.versionadded]
+[NOTE]
+.1.0
+====
+Added in version 1.0. Supports concurrent batch processing.
+
+Additional notes regarding batch sizing and thread safety.
+====
+----
+
+==== Version Changed (`[.versionchanged]`)
+
+Document changes in behavior, signature, or defaults using `[.versionchanged]`:
+
+[source,asciidoc]
+----
+[.versionchanged]
+.2.0
+NOTE: Changed default timeout from 10s to 30s.
+----
+
+Or as a multi-line block admonition:
+
+[source,asciidoc]
+----
+[.versionchanged]
+[NOTE]
+.2.0
+====
+Changed default connection pooling strategy to use non-blocking asynchronous multiplexing.
+====
+----
+
+==== Attribute Entry Format
+
+For docstrings where full admonitions are unnecessary, attribute entries may also specify version metadata:
+
+[source,asciidoc]
+----
+:versionadded: 1.0
+:versionchanged: 2.0
+:deprecated: 2.5
 ----
 
 === Code Examples & Doctests (`[examples]`, `[source]`)
@@ -441,6 +556,27 @@ This operation acquires an exclusive database lock across all worker threads.
 Ensure all long-running transactions are committed before invoking this routine.
 ====
 -----
+
+==== Semantic Versioning and Deprecation Roles
+
+Admonitions can be enriched with semantic roles (`[.versionadded]`, `[.versionchanged]`, `[.deprecated]`) to tie release lifecycle metadata directly to the callout:
+
+[source,asciidoc]
+----
+[.versionadded]
+.1.2
+NOTE: Added support for streaming response payloads.
+
+[.versionchanged]
+.2.0
+NOTE: The default buffer size has been increased to 64KB.
+
+[.deprecated]
+.3.0
+WARNING: Use `AsyncClient` instead of `SyncClient`.
+----
+
+During Sphinx reST generation, these role-annotated admonitions are automatically translated into their corresponding Sphinx directives (`.. versionadded::`, `.. versionchanged::`, and `.. deprecated::`).
 
 === Lists & Nested Lists
 
@@ -896,11 +1032,23 @@ doc = asciidocstring.parse(malformed_docstring, safe_mode=True)
   `` `ATTR` (type):: Desc. Defaults to `10`. ``
 | Class / module attribute.
 
+| *Version Added*
+| `[.versionadded]` +
+  `.1.0` +
+  `NOTE: Feature added.`
+| Version introduction notice.
+
+| *Version Changed*
+| `[.versionchanged]` +
+  `.2.0` +
+  `NOTE: Behavior changed.`
+| Version modification notice.
+
 | *Deprecated*
-| `[deprecated]` +
-  `====` +
-  `Deprecated in version 2.0: Reason.` +
-  `====`
+| `[.deprecated]` +
+  `.2.0` +
+  `WARNING: Reason.` +
+  _or_ `[deprecated]` block
 | Deprecation notice with version.
 
 | *Doctests*

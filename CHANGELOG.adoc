@@ -7,6 +7,13 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Added
 
+* **Versioning and Deprecation Admonition Roles**:
+  ** Formalized role-based admonition syntax for version tracking and deprecation notices using `[.versionadded]`, `[.versionchanged]`, and `[.deprecated]` roles.
+  ** Supports both single-line paragraph admonitions (e.g., `NOTE:`, `WARNING:`) and multi-line block admonitions (`====`), both with and without version block titles (e.g., `.1.0`).
+  ** `SemanticExtractorVisitor` extracts `version_added`, `version_changed`, and `deprecated_role` (`VersionDoc` / `DeprecationDoc`) semantic metadata with parsed version numbers and descriptions.
+  ** `ReSTSerializerVisitor.visit_admonition` serializes versioning and deprecation admonitions directly to standard Sphinx directives (`.. versionadded:: <version>`, `.. versionchanged:: <version>`, and `.. deprecated:: <version>`).
+  ** Updated `AsciiDocStringDocument.has_semantic_sections` to detect `version_added`, `version_changed`, and `deprecated_role`.
+  ** Added strict xfail tripwire test for upstream AsciiDoctrine issue https://github.com/webmaven/asciidoctrine/issues/176[webmaven/asciidoctrine#176] (`[NOTE.role]` combined style-role shorthand support).
 * **Griffe Max-Sections Auto-Detection (Issue https://github.com/webmaven/asciidocstring/issues/14[#14])**:
   ** Configured `from_griffe(..., style="auto")` to use `method="max_sections"` during Griffe docstring parsing. This circumvents upstream Griffe issue https://github.com/mkdocstrings/griffe/issues/525[mkdocstrings/griffe#525] where heuristic regexes omit the standard plural `Notes` section for NumPy docstrings.
   ** Added strict tripwire test (`test_griffe_infer_docstring_style_numpy_notes_tripwire`) to detect upstream resolution of Griffe issue #525.
