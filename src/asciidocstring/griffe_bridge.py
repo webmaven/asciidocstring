@@ -236,5 +236,11 @@ def from_griffe(
         else:
             docstring_obj = docstring
 
-    sections = griffe.parse(docstring_obj, style)
+    if style == "auto":
+        # Use method="max_sections" to evaluate all parsers and select the one
+        # producing the most structured sections. This circumvents upstream
+        # Griffe issue #525 where heuristics omit 'notes' for Parser.numpy.
+        sections = griffe.parse(docstring_obj, "auto", method="max_sections")
+    else:
+        sections = griffe.parse(docstring_obj, style)
     return from_sections(sections)

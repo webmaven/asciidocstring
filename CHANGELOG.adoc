@@ -7,6 +7,9 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Added
 
+* **Griffe Max-Sections Auto-Detection (Issue https://github.com/webmaven/asciidocstring/issues/14[#14])**:
+  ** Configured `from_griffe(..., style="auto")` to use `method="max_sections"` during Griffe docstring parsing. This circumvents upstream Griffe issue https://github.com/mkdocstrings/griffe/issues/525[mkdocstrings/griffe#525] where heuristic regexes omit the standard plural `Notes` section for NumPy docstrings.
+  ** Added strict tripwire test (`test_griffe_infer_docstring_style_numpy_notes_tripwire`) to detect upstream resolution of Griffe issue #525.
 * **Unified `parse(docstring, style='auto')` and Multi-Style Ingestion (Issue https://github.com/webmaven/asciidocstring/issues/13[#13])**:
   ** Added `style` parameter to `parse(docstring, safe_mode=False, *, style="asciidoc")` supporting `"asciidoc"`, `"auto"`, `"google"`, `"numpy"`, and `"sphinx"`.
   ** In `style="auto"` mode, `asciidocstring` automatically coordinates between Griffe docstring ingestion (Google, NumPy, Sphinx) and native AsciiDoc parsing with:

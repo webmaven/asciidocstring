@@ -227,3 +227,43 @@ def test_griffe_bridge_is_required_round_trip() -> None:
     assert doc_sections.parameters[1].name == "opt"
     assert doc_sections.parameters[1].is_required is False
     assert doc_sections.parameters[1].optional is True
+
+
+@pytest.mark.xfail(
+    reason=(
+        "Griffe infer_docstring_style heuristics omit 'notes' for Parser.numpy"
+        " (see mkdocstrings/griffe#525)"
+    ),
+    strict=True,
+)
+def test_griffe_infer_docstring_style_numpy_notes_tripwire() -> None:
+    """Tripwire test: alerts when upstream Griffe fixes issue #525.
+
+    When Griffe adds 'notes' to Parser.numpy's heuristic template, this test
+    will XPASS (fail in strict mode), indicating the workaround in asciidocstring
+    can be simplified.
+    """
+    doc = griffe.Docstring("Summary.\n\nNotes\n-----\nSome notes.\n")
+    style, _ = griffe.infer_docstring_style(doc, method="heuristics")
+    assert style == griffe.Parser.numpy
+
+
+def test_griffe_bridge_auto_style_max_sections_numpy_notes() -> None:
+    """Verify style='auto' correctly parses NumPy Notes section via max_sections."""
+    docstring_text = """
+    Compute statistics.
+
+    Parameters
+    ----------
+    data : list[float]
+        Input values.
+
+    Notes
+    -----
+    Uses Welford's algorithm for numerical stability.
+    """
+    doc = from_griffe(docstring_text, style="auto")
+    assert doc.summary == "Compute statistics."
+    assert len(doc.parameters) == 1
+    assert doc.parameters[0].name == "data"
+    assert doc.parameters[0].type_name == "list[float]"
