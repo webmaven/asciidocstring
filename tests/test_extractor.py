@@ -82,3 +82,18 @@ def test_requires_test_marker_filter() -> None:
 
     contents = {b.content.strip() for b in explicit_tests}
     assert contents == {"y = 2", "z = 3"}
+
+
+def test_extract_listing_with_callouts() -> None:
+    # Listing block containing callouts should extract cleanly
+    # without TypeError (Issue #12)
+    docstring = """
+        [source,python]
+        ----
+        import click <1>
+        ----
+        """
+    doc = asciidocstring.parse(docstring)
+    tests = doc.extract_tests(language="python", requires_test_marker=False)
+    assert len(tests) == 1
+    assert tests[0].content.strip() == "import click"
