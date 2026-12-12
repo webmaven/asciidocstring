@@ -1,3 +1,5 @@
+import pytest
+
 import asciidocstring
 from asciidocstring import parse
 from asciidocstring.semantics import _split_types
@@ -1104,3 +1106,39 @@ def test_handle_attribute_role_ast_negation_trailing_bang() -> None:
     # Simulate what asciidoctrine may produce for :experimental!:
     vis._handle_attribute_role("experimental!", "")  # noqa: SLF001
     assert vis.is_experimental is False
+
+
+@pytest.mark.xfail(
+    reason=(
+        "AsciiDoctrine does not yet support multiline attribute entry value "
+        "continuations with trailing backslash (see webmaven/asciidoctrine#174)"
+    ),
+    strict=True,
+)
+def test_asciidoctrine_multiline_attribute_entry_continuation_tripwire() -> None:
+    """Tripwire test: alerts when upstream AsciiDoctrine implements issue #174.
+
+    When AsciiDoctrine supports trailing backslash line continuations (' \\')
+    in attribute entries, this test will XPASS (fail in strict mode),
+    indicating upstream support is ready.
+
+    Action items when triggered:
+    1. Remove the @pytest.mark.xfail decorator so this test passes normally.
+    2. Add an AsciiDocSyntaxWarning (subclassing UserWarning) in
+       SemanticExtractorVisitor._process_blocks() when contiguous paragraph
+       stitching repairs an attribute entry missing the standard ' \\'
+       continuation.
+    """
+    doc = asciidocstring.parse(
+        ":versionadded: 1.0 \\\nAdded support for async workers.\n"
+    )
+    assert doc.version_added is not None
+    assert doc.version_added.version == "1.0"
+    assert doc.version_added.note == "Added support for async workers."
+    # Upstream should parse the continuation as part of the attribute entry,
+    # leaving zero trailing paragraph blocks.
+    assert len(doc.ast.blocks) == 1
+    assert getattr(doc.ast.blocks[0], "attribute_name", "") == "versionadded"
+    assert getattr(doc.ast.blocks[0], "value", "").strip() == (
+        "1.0 Added support for async workers."
+    )
