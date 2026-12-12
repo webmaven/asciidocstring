@@ -64,6 +64,7 @@ from .models import (
     TestBlock,
     VersionDoc,
 )
+from .semantics import AsciiDocSyntaxWarning
 
 __version__ = "0.1.0a11"
 __all__ = [
@@ -71,6 +72,7 @@ __all__ = [
     "AsciiDocStringDocument",
     "AsciiDocStringParseError",
     "AsciiDocStringWarning",
+    "AsciiDocSyntaxWarning",
     "DocstringStyle",
     "TestBlock",
     "DocstringAttribute",

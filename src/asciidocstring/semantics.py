@@ -1,6 +1,7 @@
 """Semantic extractor visitor for parsing structured docstring components."""
 
 import re
+import warnings
 from typing import Any
 
 from asciidoctrine.nodes import (
@@ -29,6 +30,29 @@ from .models import (
     DocstringYield,
     VersionDoc,
 )
+
+
+class AsciiDocSyntaxWarning(UserWarning):
+    """Warning issued when contiguous paragraph stitching repairs an attribute entry.
+
+    This warning occurs when an entry lacks standard ' \\' line continuation.
+    """
+
+
+_ROLE_ALIASES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("parameters", ("parameters", "params", "args", "arguments", "parameter")),
+    ("returns", ("returns", "return")),
+    ("yields", ("yields", "yield")),
+    ("raises", ("raises", "raise", "exceptions", "exception")),
+    ("receives", ("receives", "receive")),
+    ("warns", ("warns", "warn", "warnings", "warning")),
+    ("attributes", ("attributes", "attribute", "attrs")),
+    ("examples", ("examples", "example")),
+    ("deprecated", ("deprecated", "deprecation")),
+    ("versionadded", ("versionadded", "version-added", "version_added")),
+    ("versionchanged", ("versionchanged", "version-changed", "version_changed")),
+)
+
 
 _REPLACEMENT_STOPWORDS: frozenset[str] = frozenset(
     {
@@ -243,56 +267,25 @@ class SemanticExtractorVisitor(NodeVisitor):
 
     def _get_block_role(self, node: Any) -> str:
         """Identify if a block or section carries a semantic role/title."""
-        attrs = getattr(node, "attributes", {}) or {}
-        role = attrs.get("role", "")
-        style = attrs.get("style", "")
-        pos_1 = attrs.get("1", "")
+        for role, aliases in _ROLE_ALIASES:
+            if any(node.has_role(alias) for alias in aliases):
+                return role
+
+        for role, aliases in _ROLE_ALIASES:
+            if any(node.has_marker(alias) for alias in aliases):
+                return role
+
         title_text = ""
         if hasattr(node, "title_text") and node.title_text:
             title_text = node.title_text.strip().lower()
         elif hasattr(node, "title") and node.title:
             title_text = self._get_node_text(node.title).strip().lower()
 
-        candidates = [
-            str(role).lower(),
-            str(style).lower(),
-            str(pos_1).lower(),
-            title_text,
-        ]
-        if hasattr(node, "roles") and node.roles:
-            candidates.extend(str(r).lower() for r in node.roles)
-
-        for c in candidates:
-            if c:
-                for part in c.split():
-                    if part in (
-                        "parameters",
-                        "params",
-                        "args",
-                        "arguments",
-                        "parameter",
-                    ):
-                        return "parameters"
-                    if part in ("returns", "return"):
-                        return "returns"
-                    if part in ("yields", "yield"):
-                        return "yields"
-                    if part in ("raises", "raise", "exceptions", "exception"):
-                        return "raises"
-                    if part in ("receives", "receive"):
-                        return "receives"
-                    if part in ("warns", "warn", "warnings", "warning"):
-                        return "warns"
-                    if part in ("attributes", "attribute", "attrs"):
-                        return "attributes"
-                    if part in ("examples", "example"):
-                        return "examples"
-                    if part in ("deprecated", "deprecation"):
-                        return "deprecated"
-                    if part in ("versionadded", "version-added", "version_added"):
-                        return "versionadded"
-                    if part in ("versionchanged", "version-changed", "version_changed"):
-                        return "versionchanged"
+        if title_text:
+            for part in title_text.split():
+                for role, aliases in _ROLE_ALIASES:
+                    if part in aliases:
+                        return role
         return ""
 
     def _parse_param_term(
@@ -555,6 +548,12 @@ class SemanticExtractorVisitor(NodeVisitor):
                         if is_contiguous:
                             consumed_indices.add(i + 1)
                             note = self._get_node_text(next_block).strip()
+                            warnings.warn(
+                                f"Contiguous paragraph stitched to :{name}: attribute "
+                                f"entry without standard ' \\' continuation.",
+                                AsciiDocSyntaxWarning,
+                                stacklevel=2,
+                            )
                 self._handle_attribute_role(name, val, note)
             else:
                 self.visit(block, **kwargs)
@@ -851,13 +850,16 @@ class SemanticExtractorVisitor(NodeVisitor):
 
     def visit_listing(self, node: Listing) -> None:
         attrs = getattr(node, "attributes", {}) or {}
-        style = attrs.get("style", "")
         lang = attrs.get("language", "python")
         content = self._get_node_text(node)
         line_number = 1
         if hasattr(node, "location") and node.location:
             line_number = node.location[0].get("line", 1)
-        if style == "source" or node.name == "listing" or "test" in attrs:
+        if (
+            node.has_marker("source")
+            or node.name == "listing"
+            or node.has_marker("test")
+        ):
             self.examples.append(
                 DocstringExample(
                     content=content,

@@ -55,22 +55,15 @@ class TestBlockExtractorVisitor(NodeVisitor):
     def visit_listing(self, node: Listing) -> None:
         """Process code listing blocks."""
         attrs = node.attributes or {}
-        style = attrs.get("style", "")
         lang = attrs.get("language", "").lower()
 
         # A Listing node with style='source' represents a source code block
-        is_source = style == "source" or node.name == "listing"
+        is_source = node.has_marker("source") or node.name == "listing"
         is_target_lang = (lang == self.target_language) or (
             not lang and self.target_language == "python"
         )
 
-        # Sgthand [.test] parsed as 'role': 'test', or positional [source,python,test]
-        has_test_marker = (
-            "test" in attrs
-            or attrs.get("role") == "test"
-            or attrs.get("3") == "test"
-            or "test" in attrs.get("positional", [])
-        )
+        has_test_marker = node.has_marker("test")
 
         if is_source and is_target_lang:
             if self.requires_test_marker and not has_test_marker:
@@ -321,20 +314,10 @@ class ReSTSerializerVisitor(NodeVisitor):
     def visit_admonition(self, node: Any) -> None:
         """Render standard admonition blocks or Sphinx version directives."""
         role = ""
-        if hasattr(node, "has_role"):
-            if node.has_role("versionadded"):
-                role = "versionadded"
-            elif node.has_role("versionchanged"):
-                role = "versionchanged"
-            elif node.has_role("deprecated"):
-                role = "deprecated"
-        if not role:
-            attrs = getattr(node, "attributes", {}) or {}
-            attr_role = str(attrs.get("role", "")).lower()
-            for cand in attr_role.split():
-                if cand in ("versionadded", "versionchanged", "deprecated"):
-                    role = cand
-                    break
+        for cand in ("versionadded", "versionchanged", "deprecated"):
+            if node.has_marker(cand):
+                role = cand
+                break
 
         indent = " " * self._indent_level
         if role in ("versionadded", "versionchanged", "deprecated"):

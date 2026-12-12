@@ -1,7 +1,7 @@
 import pytest
 
 import asciidocstring
-from asciidocstring import parse
+from asciidocstring import AsciiDocSyntaxWarning, parse
 from asciidocstring.semantics import _split_types
 
 
@@ -835,18 +835,53 @@ def test_deprecated_note_without_replacement() -> None:
 
 
 def test_version_role_combined_inline_and_contiguous_notes() -> None:
-    doc = asciidocstring.parse("""
-    Function with combined notes.
+    with pytest.warns(
+        AsciiDocSyntaxWarning,
+        match="Contiguous paragraph stitched to :versionadded:",
+    ):
+        doc = asciidocstring.parse("""
+        Function with combined notes.
 
-    :versionadded: 1.0.0 Initial implementation.
-    Extended in subsequent patch with additional capabilities.
-    """)
-    assert doc.version_added is not None
+        :versionadded: 1.0.0 Initial implementation.
+        Extended in subsequent patch with additional capabilities.
+        """)
+        assert doc.version_added is not None
     assert doc.version_added.version == "1.0.0"
     assert doc.version_added.note == (
         "Initial implementation. Extended in subsequent "
         "patch with additional capabilities."
     )
+
+
+def test_contiguous_paragraph_stitching_emits_syntax_warning() -> None:
+    """Contiguous paragraph stitching without ' \\' emits AsciiDocSyntaxWarning."""
+    with pytest.warns(
+        AsciiDocSyntaxWarning,
+        match="Contiguous paragraph stitched to :deprecated:",
+    ):
+        doc = asciidocstring.parse("""
+        Function summary.
+
+        :deprecated: 2.0.0
+        Contiguous deprecation note without backslash.
+        """)
+        assert doc.deprecated_role is not None
+    assert doc.deprecated_role.since == "2.0.0"
+    assert doc.deprecated_role.note == "Contiguous deprecation note without backslash."
+
+    with pytest.warns(
+        AsciiDocSyntaxWarning,
+        match="Contiguous paragraph stitched to :versionchanged:",
+    ):
+        doc2 = asciidocstring.parse("""
+        Function summary.
+
+        :versionchanged: 2.1.0
+        Contiguous change note without backslash.
+        """)
+        assert len(doc2.version_changed) == 1
+    assert doc2.version_changed[0].version == "2.1.0"
+    assert doc2.version_changed[0].note == "Contiguous change note without backslash."
 
 
 def test_visit_attribute_entry_direct() -> None:
@@ -1108,13 +1143,6 @@ def test_handle_attribute_role_ast_negation_trailing_bang() -> None:
     assert vis.is_experimental is False
 
 
-@pytest.mark.xfail(
-    reason=(
-        "AsciiDoctrine does not yet support multiline attribute entry value "
-        "continuations with trailing backslash (see webmaven/asciidoctrine#174)"
-    ),
-    strict=True,
-)
 def test_asciidoctrine_multiline_attribute_entry_continuation_tripwire() -> None:
     """Tripwire test: alerts when upstream AsciiDoctrine implements issue #174.
 
@@ -1129,9 +1157,13 @@ def test_asciidoctrine_multiline_attribute_entry_continuation_tripwire() -> None
        stitching repairs an attribute entry missing the standard ' \\'
        continuation.
     """
-    doc = asciidocstring.parse(
-        ":versionadded: 1.0 \\\nAdded support for async workers.\n"
-    )
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", AsciiDocSyntaxWarning)
+        doc = asciidocstring.parse(
+            ":versionadded: 1.0 \\\nAdded support for async workers.\n"
+        )
     assert doc.version_added is not None
     assert doc.version_added.version == "1.0"
     assert doc.version_added.note == "Added support for async workers."
@@ -1144,14 +1176,6 @@ def test_asciidoctrine_multiline_attribute_entry_continuation_tripwire() -> None
     )
 
 
-@pytest.mark.xfail(
-    reason=(
-        "AsciiDoctrine does not yet support combined style and role shorthand "
-        "in block attribute lists such as [NOTE.versionadded] "
-        "(see webmaven/asciidoctrine#176)"
-    ),
-    strict=True,
-)
 def test_asciidoctrine_combined_style_role_shorthand_tripwire() -> None:
     """Tripwire test: alerts when upstream AsciiDoctrine implements issue #176.
 
