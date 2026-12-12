@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from asciidoctrine.nodes import Callout, Listing, NodeVisitor
+from asciidoctrine.nodes import Listing, NodeVisitor
 
 from .models import TestBlock
 
@@ -75,17 +75,8 @@ class TestBlockExtractorVisitor(NodeVisitor):
             if self.requires_test_marker and not has_test_marker:
                 return  # Skip since test marker is required but not present
 
-            # Extract content using stripped_code (with fallback to plain_text)
-            content = getattr(node, "stripped_code", None)
-            if content is None:
-                content = getattr(node, "plain_text", None)
-            if content is None:
-                content_parts = [
-                    f"<{inline.value}>" if isinstance(inline, Callout) else inline.value
-                    for inline in node.inlines
-                    if hasattr(inline, "value")
-                ]
-                content = "".join(content_parts)
+            # Extract content using stripped_code
+            content = node.stripped_code
 
             # Identify interactive session
             is_interactive = ">>> " in content
@@ -243,12 +234,7 @@ class ReSTSerializerVisitor(NodeVisitor):
         attrs = node.attributes or {}
         lang = attrs.get("language", "python")
 
-        content = getattr(node, "plain_text", None)
-        if content is None:
-            content_parts = [
-                inline.value for inline in node.inlines if hasattr(inline, "value")
-            ]
-            content = "".join(content_parts)
+        content = node.plain_text
 
         indent = " " * self._indent_level
         self.output.append(f"{indent}.. code-block:: {lang}\n\n")
