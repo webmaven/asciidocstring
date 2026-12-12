@@ -1,5 +1,6 @@
 """AST visitors for reStructuredText serialization and doctest extraction."""
 
+import re
 from typing import Any
 
 from asciidoctrine.nodes import Listing, NodeVisitor
@@ -318,15 +319,66 @@ class ReSTSerializerVisitor(NodeVisitor):
         self._ensure_blank_line()
 
     def visit_admonition(self, node: Any) -> None:
-        """Render standard admonition blocks (e.g. note, warning, tip)."""
-        variant = getattr(node, "variant", "note").lower()
+        """Render standard admonition blocks or Sphinx version directives."""
+        role = ""
+        if hasattr(node, "has_role"):
+            if node.has_role("versionadded"):
+                role = "versionadded"
+            elif node.has_role("versionchanged"):
+                role = "versionchanged"
+            elif node.has_role("deprecated"):
+                role = "deprecated"
+        if not role:
+            attrs = getattr(node, "attributes", {}) or {}
+            attr_role = str(attrs.get("role", "")).lower()
+            for cand in attr_role.split():
+                if cand in ("versionadded", "versionchanged", "deprecated"):
+                    role = cand
+                    break
 
         indent = " " * self._indent_level
-        self.output.append(f"{indent}.. {variant}::\n\n")
+        if role in ("versionadded", "versionchanged", "deprecated"):
+            version = ""
+            title_text = getattr(node, "title_text", None)
+            if not title_text and hasattr(node, "title") and node.title:
+                title_text = "".join(
+                    self.render_inline(inl)
+                    for inl in getattr(node.title, "inlines", [])
+                )
+            if title_text:
+                match = re.search(
+                    r"(?:version\s+|v\s*)?([0-9]+(?:\.[0-9a-zA-Z_-]+)*)",
+                    title_text,
+                    re.IGNORECASE,
+                )
+                if match:
+                    version = match.group(1).rstrip(".,;:").strip()
+                else:
+                    version = title_text.strip()
+            if not version:
+                node_text = getattr(node, "plain_text", "")
+                if not node_text:
+                    node_text = " ".join(
+                        getattr(b, "plain_text", "")
+                        for b in getattr(node, "blocks", [])
+                    )
+                match = re.search(
+                    r"(?:version\s+|v\s*)?([0-9]+(?:\.[0-9a-zA-Z_-]+)*)",
+                    node_text,
+                    re.IGNORECASE,
+                )
+                if match:
+                    version = match.group(1).rstrip(".,;:").strip()
+
+            arg = f" {version}" if version else ""
+            self.output.append(f"{indent}.. {role}::{arg}\n\n")
+        else:
+            variant = getattr(node, "variant", "note").lower()
+            self.output.append(f"{indent}.. {variant}::\n\n")
 
         old_indent = self._indent_level
         self._indent_level += 3
-        for block in node.blocks:
+        for block in getattr(node, "blocks", []):
             self.visit(block)
         self._indent_level = old_indent
 

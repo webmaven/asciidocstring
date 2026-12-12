@@ -423,6 +423,9 @@ class AsciiDocStringDocument:
             or self.warns
             or self.examples
             or self.deprecated
+            or self.version_added
+            or self.version_changed
+            or self.deprecated_role
         )
 
 

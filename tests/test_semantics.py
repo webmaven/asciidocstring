@@ -1142,3 +1142,228 @@ def test_asciidoctrine_multiline_attribute_entry_continuation_tripwire() -> None
     assert getattr(doc.ast.blocks[0], "value", "").strip() == (
         "1.0 Added support for async workers."
     )
+
+
+@pytest.mark.xfail(
+    reason=(
+        "AsciiDoctrine does not yet support combined style and role shorthand "
+        "in block attribute lists such as [NOTE.versionadded] "
+        "(see webmaven/asciidoctrine#176)"
+    ),
+    strict=True,
+)
+def test_asciidoctrine_combined_style_role_shorthand_tripwire() -> None:
+    """Tripwire test: alerts when upstream AsciiDoctrine implements issue #176.
+
+    Asciidoctor supports combining style and role shorthand in block attribute lists,
+    e.g. `[NOTE.versionadded]`. AsciiDoctrine currently leaves this as an Example block
+    with style="NOTE.versionadded". When AsciiDoctrine issue #176 is resolved, this
+    test will XPASS (fail in strict mode), signaling that the xfail mark should be
+    removed and [NOTE.role] shorthand can be officially enabled.
+    """
+    doc = asciidocstring.parse(
+        """
+        [NOTE.versionadded]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc.version_added is not None
+    assert doc.version_added.version == "1.0"
+
+
+def test_admonition_role_paragraph_shorthand() -> None:
+    """Test [.role] shorthand followed by paragraph admonitions."""
+    # Version added without title
+    doc1 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionadded]
+        NOTE: Added in version 1.0
+        """
+    )
+    assert doc1.has_semantic_sections is True
+    assert doc1.version_added is not None
+    assert doc1.version_added.version == "1.0"
+    assert doc1.version_added.note == "Added in version 1.0"
+
+    # Version added with title (.1.0)
+    doc2 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionadded]
+        .1.0
+        NOTE: Added in version 1.0
+        """
+    )
+    assert doc2.version_added is not None
+    assert doc2.version_added.version == "1.0"
+    assert doc2.version_added.note == "Added in version 1.0"
+
+    # Version added with descriptive title (.Added in v1.0)
+    doc3 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionadded]
+        .Added in v1.0
+        NOTE: Added in version 1.0
+        """
+    )
+    assert doc3.version_added is not None
+    assert doc3.version_added.version == "1.0"
+    assert doc3.version_added.note == "Added in version 1.0"
+
+    # Version changed without title
+    doc4 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionchanged]
+        NOTE: 2.0: Changed default timeout
+        """
+    )
+    assert len(doc4.version_changed) == 1
+    assert doc4.version_changed[0].version == "2.0"
+    assert doc4.version_changed[0].note == "Changed default timeout"
+
+    # Version changed with title
+    doc5 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionchanged]
+        .2.0
+        NOTE: Changed default timeout
+        """
+    )
+    assert len(doc5.version_changed) == 1
+    assert doc5.version_changed[0].version == "2.0"
+    assert doc5.version_changed[0].note == "Changed default timeout"
+
+    # Deprecated without title
+    doc6 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.deprecated]
+        WARNING: Deprecated in version 3.0: Use new_api instead
+        """
+    )
+    assert doc6.deprecated is not None
+    assert doc6.deprecated.version == "3.0"
+    assert doc6.deprecated_role is not None
+    assert doc6.deprecated_role.since == "3.0"
+    assert doc6.deprecated_role.replacement == "new_api"
+
+    # Deprecated with title
+    doc7 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.deprecated]
+        .3.0
+        WARNING: Use new_api instead
+        """
+    )
+    assert doc7.deprecated is not None
+    assert doc7.deprecated.version == "3.0"
+    assert doc7.deprecated_role is not None
+    assert doc7.deprecated_role.since == "3.0"
+    assert doc7.deprecated_role.replacement == "new_api"
+
+
+def test_admonition_role_example_blocks() -> None:
+    """Test [.role] and [NOTE]/[WARNING] variations on example blocks."""
+    # [.versionadded] then [NOTE] without title
+    doc1 = asciidocstring.parse(
+        """
+        [.versionadded]
+        [NOTE]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc1.version_added is not None
+    assert doc1.version_added.version == "1.0"
+    assert doc1.version_added.note == "Added in version 1.0"
+
+    # [NOTE] then [.versionadded] without title
+    doc2 = asciidocstring.parse(
+        """
+        [NOTE]
+        [.versionadded]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc2.version_added is not None
+    assert doc2.version_added.version == "1.0"
+    assert doc2.version_added.note == "Added in version 1.0"
+
+    # [.versionadded] then [NOTE] with title
+    doc3 = asciidocstring.parse(
+        """
+        [.versionadded]
+        [NOTE]
+        .1.0
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc3.version_added is not None
+    assert doc3.version_added.version == "1.0"
+    assert doc3.version_added.note == "Added in version 1.0"
+
+    # [NOTE] then [.versionadded] with title
+    doc4 = asciidocstring.parse(
+        """
+        [NOTE]
+        [.versionadded]
+        .1.0
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc4.version_added is not None
+    assert doc4.version_added.version == "1.0"
+    assert doc4.version_added.note == "Added in version 1.0"
+
+    # [.versionchanged] on example block
+    doc5 = asciidocstring.parse(
+        """
+        [.versionchanged]
+        [NOTE]
+        .2.0
+        ====
+        Changed default timeout
+        ====
+        """
+    )
+    assert len(doc5.version_changed) == 1
+    assert doc5.version_changed[0].version == "2.0"
+    assert doc5.version_changed[0].note == "Changed default timeout"
+
+    # [.deprecated] on [WARNING] example block
+    doc6 = asciidocstring.parse(
+        """
+        [.deprecated]
+        [WARNING]
+        .3.0
+        ====
+        Deprecated in version 3.0: Use new_api instead
+        ====
+        """
+    )
+    assert doc6.deprecated is not None
+    assert doc6.deprecated.version == "3.0"
+    assert doc6.deprecated_role is not None
+    assert doc6.deprecated_role.since == "3.0"
+    assert doc6.deprecated_role.replacement == "new_api"

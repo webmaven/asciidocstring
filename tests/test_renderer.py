@@ -258,6 +258,55 @@ def test_admonitions_serialization() -> None:
     assert expected_admonition in rest
 
 
+def test_version_admonitions_serialization() -> None:
+    """Verify versionadded, versionchanged, and deprecated emit Sphinx directives."""
+    # Shorthand versionadded with title
+    doc1 = asciidocstring.parse(
+        """
+        [.versionadded]
+        .1.0
+        NOTE: Added in version 1.0
+        """
+    )
+    rest1 = doc1.to_rest()
+    assert ".. versionadded:: 1.0\n\n   Added in version 1.0" in rest1
+
+    # Shorthand versionchanged with title
+    doc2 = asciidocstring.parse(
+        """
+        [.versionchanged]
+        .2.0
+        NOTE: Changed default timeout
+        """
+    )
+    rest2 = doc2.to_rest()
+    assert ".. versionchanged:: 2.0\n\n   Changed default timeout" in rest2
+
+    # Shorthand deprecated with title
+    doc3 = asciidocstring.parse(
+        """
+        [.deprecated]
+        .3.0
+        WARNING: Use new_api instead
+        """
+    )
+    rest3 = doc3.to_rest()
+    assert ".. deprecated:: 3.0\n\n   Use new_api instead" in rest3
+
+    # Example block versionadded without title
+    doc4 = asciidocstring.parse(
+        """
+        [.versionadded]
+        [NOTE]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    rest4 = doc4.to_rest()
+    assert ".. versionadded:: 1.0\n\n   Added in version 1.0" in rest4
+
+
 def test_links_serialization() -> None:
     docstring = """
         Check out http://example.com[Example Site] for more details.
