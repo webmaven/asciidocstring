@@ -46,6 +46,7 @@ from .document import (
     AsciiDocStringDocument,
     AsciiDocStringParseError,
     AsciiDocStringWarning,
+    DocstringStyle,
     parse,
 )
 from .griffe_bridge import from_griffe, from_sections, to_asciidoc
@@ -70,6 +71,7 @@ __all__ = [
     "AsciiDocStringDocument",
     "AsciiDocStringParseError",
     "AsciiDocStringWarning",
+    "DocstringStyle",
     "TestBlock",
     "DocstringAttribute",
     "DocstringDeprecated",

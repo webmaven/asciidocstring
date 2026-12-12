@@ -1,8 +1,9 @@
 """Document parser and primary AsciiDocStringDocument interface."""
 
 import inspect
+import re
 import warnings
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from asciidoctrine import AsciiDocSyntaxError, parse_to_ast
 
@@ -24,6 +25,9 @@ from .visitors import ReSTSerializerVisitor, TestBlockExtractorVisitor
 
 if TYPE_CHECKING:
     from .semantics import SemanticExtractorVisitor
+
+
+DocstringStyle = Literal["asciidoc", "auto", "google", "numpy", "sphinx"]
 
 
 class AsciiDocStringParseError(ValueError):
@@ -398,12 +402,147 @@ class AsciiDocStringDocument:
             return False
         return self.semantics.is_experimental
 
+    @property
+    def has_semantic_sections(self) -> bool:
+        """Report whether the parsed document contains any structured semantic sections.
 
-def parse(docstring: str, safe_mode: bool = False) -> AsciiDocStringDocument:
-    """Parse a raw Python docstring written in AsciiDoc.
+        [returns]
+        `bool`::
+            `True` if any parameters, attributes, returns, yields, receives,
+            raises, warns, examples, or deprecations were extracted.
+        """
+        if self._parse_failed:
+            return False
+        return bool(
+            self.parameters
+            or self.attributes
+            or self.returns
+            or self.yields
+            or self.receives
+            or self.raises
+            or self.warns
+            or self.examples
+            or self.deprecated
+        )
+
+
+_AUTHORED_ASCIIDOC_PATTERNS = (
+    # Block attributes: [parameters], [returns], [source,python], [NOTE], etc.
+    re.compile(
+        r"^\s*\[(?:parameters|returns|raises|receives|yields|warns|attributes|examples|deprecated|source|note|tip|important|warning|caution|quote|sidebar|\.|\#)[^\]]*\]\s*$",
+        re.MULTILINE | re.IGNORECASE,
+    ),
+    # Description list terms: term:: or `arg` (type)::
+    re.compile(r"^\s*`?[^`\n]+`?\s*::(?:::|;)?(?:\s+.*)?$", re.MULTILINE),
+    # Block delimiters: 4+ repeat chars (----, ...., ****, ====, etc.) or open/table
+    re.compile(
+        r"^\s*(?:-{4,}|={4,}|\*{4,}|\.{4,}|_{4,}|\+{4,}|\/{4,}|\|={3,}|--)\s*$",
+        re.MULTILINE,
+    ),
+    # Section titles: = Title, == Subtitle, etc.
+    re.compile(r"^\s*={1,6}\s+\S+.*$", re.MULTILINE),
+    # Admonition paragraph prefix: NOTE: , TIP: , etc.
+    re.compile(r"^\s*(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION):\s+\S+", re.MULTILINE),
+    # Document attribute entries: :name: value
+    re.compile(r"^\s*:[a-zA-Z0-9_-]+:(?:\s+.*)?$", re.MULTILINE),
+    # Directives and macros: include::, ifdef::, xref:, link:, image:
+    re.compile(
+        r"(?:include|ifdef|ifndef|ifeval|endif)::|(?:\b(?:xref|link|image):[^\s\[]+\[)",
+        re.MULTILINE,
+    ),
+)
+
+
+def _looks_like_authored_asciidoc(raw: str) -> bool:
+    """Return True if docstring contains AsciiDoc constructs requiring native parsing.
+
+    Detects block attribute lines (``[parameters]``, ``[source,python]``), description
+    lists (``term::``), block delimiters (``----``, ``|===``, ``====``), section titles
+    (``== Title``), admonitions (``NOTE:``), and macro directives.
+    """
+    for pattern in _AUTHORED_ASCIIDOC_PATTERNS:
+        if pattern.search(raw):
+            return True
+    return False
+
+
+def _parse_auto(docstring: str, safe_mode: bool) -> AsciiDocStringDocument:
+    """Coordinate docstring parsing between Griffe and native AsciiDoc."""
+    try:
+        import griffe  # noqa: F401
+
+        from .griffe_bridge import from_griffe
+
+        griffe_available = True
+    except ImportError:
+        griffe_available = False
+
+    if not griffe_available:
+        return AsciiDocStringDocument(docstring, safe_mode=safe_mode)
+
+    # 1. Pre-emptive Griffe Bridge execution with semantic section check
+    bridge_doc: AsciiDocStringDocument | None = None
+    try:
+        griffe_input = docstring if docstring.startswith("\n") else f"\n{docstring}"
+        bridge_doc = from_griffe(griffe_input, style="auto")
+        if bridge_doc.has_semantic_sections:
+            bridge_doc.raw_source = docstring
+            return bridge_doc
+    except Exception:
+        bridge_doc = None
+
+    # 2. Authored AsciiDoc fastpath guard
+    # Plain prose docstrings (no authored AsciiDoc syntax) are already fully handled
+    # by bridge_doc. Skip native Lark parsing unless AsciiDoc syntax is present.
+    if (
+        bridge_doc is not None
+        and not bridge_doc._parse_failed
+        and not _looks_like_authored_asciidoc(docstring)
+    ):
+        bridge_doc.raw_source = docstring
+        return bridge_doc
+
+    # 3. Fallback to native AsciiDoc
+    try:
+        native_doc = AsciiDocStringDocument(docstring, safe_mode=safe_mode)
+        if native_doc.has_semantic_sections:
+            return native_doc
+        if not native_doc._parse_failed:
+            return native_doc
+    except AsciiDocStringParseError:
+        if bridge_doc is not None and not bridge_doc._parse_failed:
+            bridge_doc.raw_source = docstring
+            return bridge_doc
+        if safe_mode:
+            return AsciiDocStringDocument(docstring, safe_mode=True)
+        raise
+
+    # 4. If native parsing failed in safe_mode, fallback to bridge_doc if valid
+    if bridge_doc is not None and not bridge_doc._parse_failed:
+        bridge_doc.raw_source = docstring
+        return bridge_doc
+
+    return native_doc
+
+
+def parse(
+    docstring: str,
+    safe_mode: bool | str = False,
+    *,
+    style: DocstringStyle | None = None,
+) -> AsciiDocStringDocument:
+    """Parse a raw Python docstring written in AsciiDoc, Google, NumPy, or Sphinx style.
 
     Convenience entrypoint that cleans leading docstring indentation, parses
-    the AsciiDoc markup into an AST, and prepares semantic extractors.
+    the docstring according to the selected ``style``, and returns an
+    ``AsciiDocStringDocument`` with AST and extracted semantic models.
+
+    Under ``style="auto"``, `asciidocstring` automatically coordinates between
+    Griffe docstring ingestion (Google, NumPy, Sphinx) and native AsciiDoc parsing:
+    - Pre-emptively inspects structured semantic sections via Griffe to handle
+      NumPy/Google dash headers without listing-delimiter ambiguity.
+    - Employs a fastpath guard for plain prose to avoid redundant Lark passes.
+    - Falls back to native AsciiDoc parsing for authored AsciiDoc syntax.
 
     [source,python]
     ----
@@ -428,6 +567,9 @@ def parse(docstring: str, safe_mode: bool = False) -> AsciiDocStringDocument:
     `safe_mode` (bool, optional)::
         If `True`, catch parse errors and emit warnings instead of raising.
         Defaults to `False`.
+    `style` (DocstringStyle, optional)::
+        Docstring style convention to parse ("asciidoc", "auto", "google",
+        "numpy", or "sphinx"). Defaults to `"asciidoc"`.
 
     [returns]
     `AsciiDocStringDocument`::
@@ -436,5 +578,44 @@ def parse(docstring: str, safe_mode: bool = False) -> AsciiDocStringDocument:
     [raises]
     `AsciiDocStringParseError`::
         If syntax or parsing fails and `safe_mode` is `False`.
+    `ImportError`::
+        If Griffe is required for the requested style but is not installed.
+    `ValueError`::
+        If an unrecognized `style` is specified.
     """
-    return AsciiDocStringDocument(docstring, safe_mode=safe_mode)
+    if isinstance(safe_mode, str):
+        resolved_style = safe_mode
+        actual_safe_mode = False
+    else:
+        resolved_style = style if style is not None else "asciidoc"
+        actual_safe_mode = bool(safe_mode)
+
+    if resolved_style not in ("asciidoc", "auto", "google", "numpy", "sphinx"):
+        raise ValueError(
+            f"Invalid style: {resolved_style!r}. Supported styles are: "
+            "'asciidoc', 'auto', 'google', 'numpy', 'sphinx'"
+        )
+
+    if resolved_style == "asciidoc":
+        return AsciiDocStringDocument(docstring, safe_mode=actual_safe_mode)
+
+    if resolved_style in ("google", "numpy", "sphinx"):
+        try:
+            from .griffe_bridge import from_griffe
+
+            bridge_style = cast(Literal["google", "numpy", "sphinx"], resolved_style)
+            return from_griffe(docstring, style=bridge_style)
+        except ImportError as e:
+            if actual_safe_mode:
+                warnings.warn(str(e), AsciiDocStringWarning, stacklevel=2)
+                return AsciiDocStringDocument(docstring, safe_mode=True)
+            raise
+        except Exception as e:
+            if actual_safe_mode:
+                warnings.warn(str(e), AsciiDocStringWarning, stacklevel=2)
+                return AsciiDocStringDocument(docstring, safe_mode=True)
+            raise AsciiDocStringParseError(
+                f"Failed to parse docstring with style '{resolved_style}': {e}"
+            ) from e
+
+    return _parse_auto(docstring, actual_safe_mode)

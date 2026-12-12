@@ -20,6 +20,7 @@ A pure-Python semantic parser, extractor, and translator for Python docstrings w
 
 * *Pure Python & WASM/Pyodide Ready*: Zero C-extensions or native binary dependencies.
 * *Comprehensive Style Guide*: Full specification and authoring guide for writing Python docstrings in AsciiDoc (see link:DOCSTRINGS.adoc[DOCSTRINGS.adoc]).
+* *Unified Multi-Style Parsing*: Parse native AsciiDoc docstrings or automatically detect and ingest Google, NumPy, and Sphinx docstrings via `asciidocstring.parse(docstring, style="auto")` with zero configuration.
 * *Sphinx Integration*: Converts AsciiDoc docstrings into Sphinx-compatible reStructuredText (reST).
 * *Doctest Extraction*: Queries and extracts executable code blocks and interactive prompts (`>>>`).
 * *Semantic Docstring Inspection*: Query structured docstring metadata including parameters, returns, yields, raises, receives, warns, attributes, deprecations, and examples as strongly typed dataclasses.
@@ -168,6 +169,50 @@ for ret in doc.returns:
 
 for exc in doc.raises:
     print(f"Raises {exc.type_name}: {exc.description}")
+----
+
+=== Unified Multi-Style Parsing (`style="auto"`)
+
+`asciidocstring.parse()` supports a `style` parameter (`"asciidoc"`, `"auto"`, `"google"`, `"numpy"`, `"sphinx"`, defaulting to `"asciidoc"`). When `style="auto"` is specified, the parser dynamically coordinates between native AsciiDoc and Griffe docstring ingestion:
+
+1. *Plain Prose Fastpath*: Plain docstrings without structured sections or AsciiDoc syntax bypass secondary passes.
+2. *Pre-emptive Structured Inspection*: When Griffe is available, structured sections in Google, NumPy, or Sphinx styles (such as `Args:`, `Parameters\n----------`, `Returns:`) are automatically detected and converted into semantic sections.
+3. *Native AsciiDoc Fallback*: If the docstring contains authored AsciiDoc syntax (like block attributes `[parameters]`, delimited blocks `----`, or section headers `==`), native AsciiDoc parsing takes precedence.
+4. *Graceful Fallback*: If Griffe is not installed, `style="auto"` falls back directly to native AsciiDoc parsing.
+
+[source,python]
+----
+import asciidocstring
+
+# Automatically parse a Google-style docstring
+doc = asciidocstring.parse("""
+    Compute summary statistics.
+
+    Args:
+        data (list[float]): Input sample data.
+        weights (list[float], optional): Optional observation weights.
+
+    Returns:
+        dict: Mean and variance summary.
+""", style="auto")
+
+assert doc.summary == "Compute summary statistics."
+assert len(doc.parameters) == 2
+assert doc.parameters[0].name == "data"
+assert doc.parameters[0].type_name == "list[float]"
+
+# Automatically parse an authored AsciiDoc docstring
+adoc_doc = asciidocstring.parse("""
+    Compute summary statistics.
+
+    [parameters]
+    `data` (list[float]):: Input sample data.
+
+    [returns]
+    `dict`:: Summary statistics.
+""", style="auto")
+
+assert len(adoc_doc.parameters) == 1
 ----
 
 === Griffe Ingestion & Conversion

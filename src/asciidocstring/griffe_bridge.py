@@ -1,5 +1,6 @@
 """Bridge for ingesting and converting Griffe docstring sections."""
 
+import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Literal, Union
 
@@ -48,6 +49,12 @@ def to_asciidoc(sections: Sequence[Union["griffe.DocstringSection", Any]]) -> st
         if kind_value == "text":
             text = str(getattr(section, "value", "")).strip()
             if text:
+                text = re.sub(
+                    r"^([A-Za-z0-9_ ]+)\n[ \t]*[-=~^]{3,}[ \t]*(?:\n|$)",
+                    r".\1\n",
+                    text,
+                    flags=re.MULTILINE,
+                )
                 blocks.append(text)
 
         elif kind_value in (
@@ -219,9 +226,15 @@ def from_griffe(
         ) from e
 
     if not isinstance(docstring, griffe.Docstring):
-        docstring_obj = griffe.Docstring(str(docstring))
+        docstring_str = str(docstring)
+        if not docstring_str.startswith("\n"):
+            docstring_str = f"\n{docstring_str}"
+        docstring_obj = griffe.Docstring(docstring_str)
     else:
-        docstring_obj = docstring
+        if not str(docstring.value).startswith("\n"):
+            docstring_obj = griffe.Docstring(f"\n{docstring.value}")
+        else:
+            docstring_obj = docstring
 
     sections = griffe.parse(docstring_obj, style)
     return from_sections(sections)

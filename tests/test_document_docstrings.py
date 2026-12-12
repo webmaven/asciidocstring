@@ -18,6 +18,8 @@ def test_parse_function_docstring() -> None:
     assert "`docstring` (str)::" in doc
     assert "`safe_mode` (bool, optional)::" in doc
     assert "Defaults to `False`." in doc
+    assert "`style` (DocstringStyle, optional)::" in doc
+    assert 'Defaults to `"asciidoc"`.' in doc
     assert "[returns]" in doc
     assert "`AsciiDocStringDocument`::" in doc
     assert "[raises]" in doc
@@ -28,7 +30,7 @@ def test_parse_function_docstring() -> None:
     # Verify self-parsing
     parsed = asciidocstring.parse(doc)
     param_names = [p.name for p in parsed.parameters]
-    assert param_names == ["docstring", "safe_mode"]
+    assert param_names == ["docstring", "safe_mode", "style"]
     assert len(parsed.returns) == 1
     assert parsed.returns[0].type_name == "AsciiDocStringDocument"
 
