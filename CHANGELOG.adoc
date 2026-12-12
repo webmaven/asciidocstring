@@ -7,13 +7,15 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Added
 
+* **AsciiDocSyntaxWarning for Contiguous Paragraph Stitching (Issue https://github.com/webmaven/asciidoctrine/issues/174[webmaven/asciidoctrine#174])**:
+  ** Added `AsciiDocSyntaxWarning(UserWarning)` exported in `asciidocstring`.
+  ** Emits an `AsciiDocSyntaxWarning` when contiguous paragraph stitching repairs an attribute entry missing standard trailing backslash (` \`) line continuations.
 * **Versioning and Deprecation Admonition Roles**:
-  ** Formalized role-based admonition syntax for version tracking and deprecation notices using `[.versionadded]`, `[.versionchanged]`, and `[.deprecated]` roles.
+  ** Formalized role-based admonition syntax for version tracking and deprecation notices using `[.versionadded]`, `[.versionchanged]`, and `[.deprecated]` roles, including combined style-role shorthand (e.g. `[NOTE.versionadded]`, `[WARNING.deprecated]`).
   ** Supports both single-line paragraph admonitions (e.g., `NOTE:`, `WARNING:`) and multi-line block admonitions (`====`), both with and without version block titles (e.g., `.1.0`).
   ** `SemanticExtractorVisitor` extracts `version_added`, `version_changed`, and `deprecated_role` (`VersionDoc` / `DeprecationDoc`) semantic metadata with parsed version numbers and descriptions.
   ** `ReSTSerializerVisitor.visit_admonition` serializes versioning and deprecation admonitions directly to standard Sphinx directives (`.. versionadded:: <version>`, `.. versionchanged:: <version>`, and `.. deprecated:: <version>`).
   ** Updated `AsciiDocStringDocument.has_semantic_sections` to detect `version_added`, `version_changed`, and `deprecated_role`.
-  ** Added strict xfail tripwire test for upstream AsciiDoctrine issue https://github.com/webmaven/asciidoctrine/issues/176[webmaven/asciidoctrine#176] (`[NOTE.role]` combined style-role shorthand support).
 * **Griffe Max-Sections Auto-Detection (Issue https://github.com/webmaven/asciidocstring/issues/14[#14])**:
   ** Configured `from_griffe(..., style="auto")` to use `method="max_sections"` during Griffe docstring parsing. This circumvents upstream Griffe issue https://github.com/mkdocstrings/griffe/issues/525[mkdocstrings/griffe#525] where heuristic regexes omit the standard plural `Notes` section for NumPy docstrings.
   ** Added strict tripwire test (`test_griffe_infer_docstring_style_numpy_notes_tripwire`) to detect upstream resolution of Griffe issue #525.
@@ -27,6 +29,12 @@ This document details all notable changes and releases for `asciidocstring`.
   ** Added `has_semantic_sections` property to `AsciiDocStringDocument` indicating whether any structured semantic sections (parameters, returns, raises, etc.) are present.
   ** Added `to_asciidoc` underline conversion in `griffe_bridge.py` mapping rST/NumPy section underlines (`Notes\n-----`) to AsciiDoc block titles (`.Notes`) to avoid unclosed verbatim listing block syntax errors in Lark.
   ** Exported `DocstringStyle` type in `asciidocstring`.
+
+=== Changed
+
+* **Adoption of Upstream AsciiDoctrine Parser Features (Issues https://github.com/webmaven/asciidoctrine/issues/174[#174], https://github.com/webmaven/asciidoctrine/issues/175[#175], https://github.com/webmaven/asciidoctrine/issues/176[#176])**:
+  ** Removed strict xfail tripwires for multiline attribute entry value continuation with trailing backslash (` \`) (#174) and combined style-role shorthand in block attribute lists (`[NOTE.versionadded]`, `[WARNING.deprecated]`) (#176) following upstream AsciiDoctrine support.
+  ** Modernized role, positional, and style marker inspections across `SemanticExtractorVisitor`, `TestBlockExtractorVisitor`, and `ReSTSerializerVisitor` to use `node.has_marker(...)` (Phase 2 marker unification).
 
 === Fixed
 

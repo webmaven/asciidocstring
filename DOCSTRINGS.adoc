@@ -321,7 +321,17 @@ With an optional title specifying the version:
 WARNING: Use `new_function` instead.
 ----
 
-Multi-line block admonitions using example delimiters (`====`):
+Multi-line block admonitions using example delimiters (`====`), using combined style-role shorthand:
+
+[source,asciidoc]
+----
+[WARNING.deprecated]
+====
+Deprecated in version 2.4.0: Use `execute_query_async` instead.
+====
+----
+
+Or using separate attribute lines:
 
 [source,asciidoc]
 ----
@@ -444,6 +454,19 @@ For docstrings where full admonitions are unnecessary, attribute entries may als
 :versionchanged: 2.0
 :deprecated: 2.5
 ----
+
+Multiline attribute entry values should use standard AsciiDoc trailing backslash (` \`) line continuations:
+
+[source,asciidoc]
+----
+:versionadded: 1.0 \
+Added support for concurrent batch processing.
+----
+
+[NOTE]
+====
+Contiguous paragraphs following an attribute entry without a backslash are stitched for backwards compatibility, but emit an `AsciiDocSyntaxWarning`. Using standard ` \` line continuations is strongly recommended.
+====
 
 === Code Examples & Doctests (`[examples]`, `[source]`)
 
