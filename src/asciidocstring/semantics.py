@@ -53,6 +53,27 @@ _ROLE_ALIASES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("versionchanged", ("versionchanged", "version-changed", "version_changed")),
 )
 
+SECTION_ALIASES: dict[str, tuple[str, ...]] = dict(_ROLE_ALIASES)
+
+_TITLE_TO_ROLE: dict[str, str] = {
+    alias.replace("-", "_").replace(" ", "_"): canonical
+    for canonical, aliases in _ROLE_ALIASES
+    for alias in aliases
+}
+
+
+def classify_section_title(title: str) -> str | None:
+    """Classify a docstring section title into its canonical semantic role.
+
+    [parameters]
+    `title` (str):: Raw section title text (e.g. ``"Parameters"``, ``"Args:"``).
+
+    [returns]
+    `str | None`:: Canonical role name (e.g. ``"parameters"``), or ``None``.
+    """
+    normalized = title.strip().lower().rstrip(":").replace("-", "_").replace(" ", "_")
+    return _TITLE_TO_ROLE.get(normalized)
+
 
 _REPLACEMENT_STOPWORDS: frozenset[str] = frozenset(
     {
@@ -348,37 +369,40 @@ class SemanticExtractorVisitor(NodeVisitor):
             raw_entry=raw_entry,
         )
 
-    def _parse_return_term(
-        self, term_text: str, desc_text: str, raw_entry: Any = None
-    ) -> DocstringReturn:
+    def _parse_typed_term(
+        self, term_text: str, desc_text: str
+    ) -> tuple[str | None, str | None, str]:
         clean_term = term_text.strip()
         match = re.match(r"^(.*?)\s*\(([^)]+)\)\s*$", clean_term)
         if match:
             name_part, type_part = match.groups()
-            return DocstringReturn(
-                name=name_part.strip().strip("`").strip() or None,
-                type_name=type_part.strip().strip("`").strip() or None,
-                description=desc_text.strip(),
-                raw_entry=raw_entry,
+            return (
+                name_part.strip().strip("`").strip() or None,
+                type_part.strip().strip("`").strip() or None,
+                desc_text.strip(),
             )
 
         clean = clean_term.strip("`").strip()
-        # Check if desc starts with (type)
         desc = desc_text.strip()
         type_match = re.match(r"^\s*\(([^)]+)\)\s*(?:[-:]\s*)?(.*)$", desc, re.DOTALL)
         if type_match:
             raw_type, rem = type_match.groups()
-            return DocstringReturn(
-                name=clean if clean else None,
-                type_name=raw_type.strip().strip("`").strip() or None,
-                description=rem.strip(),
-                raw_entry=raw_entry,
+            return (
+                clean if clean else None,
+                raw_type.strip().strip("`").strip() or None,
+                rem.strip(),
             )
 
+        return (None, clean if clean else None, desc)
+
+    def _parse_return_term(
+        self, term_text: str, desc_text: str, raw_entry: Any = None
+    ) -> DocstringReturn:
+        name, type_name, description = self._parse_typed_term(term_text, desc_text)
         return DocstringReturn(
-            name=None,
-            type_name=clean if clean else None,
-            description=desc,
+            name=name,
+            type_name=type_name,
+            description=description,
             raw_entry=raw_entry,
         )
 
@@ -395,34 +419,11 @@ class SemanticExtractorVisitor(NodeVisitor):
     def _parse_yield_term(
         self, term_text: str, desc_text: str, raw_entry: Any = None
     ) -> DocstringYield:
-        clean_term = term_text.strip()
-        match = re.match(r"^(.*?)\s*\(([^)]+)\)\s*$", clean_term)
-        if match:
-            name_part, type_part = match.groups()
-            return DocstringYield(
-                name=name_part.strip().strip("`").strip() or None,
-                type_name=type_part.strip().strip("`").strip() or None,
-                description=desc_text.strip(),
-                raw_entry=raw_entry,
-            )
-
-        clean = clean_term.strip("`").strip()
-        # Check if desc starts with (type)
-        desc = desc_text.strip()
-        type_match = re.match(r"^\s*\(([^)]+)\)\s*(?:[-:]\s*)?(.*)$", desc, re.DOTALL)
-        if type_match:
-            raw_type, rem = type_match.groups()
-            return DocstringYield(
-                name=clean if clean else None,
-                type_name=raw_type.strip().strip("`").strip() or None,
-                description=rem.strip(),
-                raw_entry=raw_entry,
-            )
-
+        name, type_name, description = self._parse_typed_term(term_text, desc_text)
         return DocstringYield(
-            name=None,
-            type_name=clean if clean else None,
-            description=desc,
+            name=name,
+            type_name=type_name,
+            description=description,
             raw_entry=raw_entry,
         )
 
@@ -652,6 +653,23 @@ class SemanticExtractorVisitor(NodeVisitor):
                 note=self.deprecated.reason or None,
             )
 
+    def _extract_lifecycle_role(self, node: Node, role: str | None) -> bool:
+        """Handle deprecated/versionadded/versionchanged roles on any block node."""
+        if role not in ("deprecated", "versionadded", "versionchanged"):
+            return False
+        self._seen_semantic_block = True
+        text = self._get_node_text(node)
+        title_text = self._get_node_title_text(node)
+        if role == "deprecated":
+            self._handle_deprecated_node(text, title=title_text)
+        elif role == "versionadded":
+            self.version_added = self._parse_version_block(text, title=title_text)
+        else:
+            self.version_changed.append(
+                self._parse_version_block(text, title=title_text)
+            )
+        return True
+
     def visit_paragraph(self, node: Paragraph) -> None:
         """Visit a paragraph node to extract deprecations and leading summaries.
 
@@ -659,25 +677,7 @@ class SemanticExtractorVisitor(NodeVisitor):
         `node` (Paragraph):: Paragraph node to inspect and extract.
         """
         role = self._get_block_role(node) or self._current_role
-        if role == "deprecated":
-            self._seen_semantic_block = True
-            text = self._get_node_text(node)
-            title_text = self._get_node_title_text(node)
-            self._handle_deprecated_node(text, title=title_text)
-            return
-        if role == "versionadded":
-            self._seen_semantic_block = True
-            text = self._get_node_text(node)
-            title_text = self._get_node_title_text(node)
-            self.version_added = self._parse_version_block(text, title=title_text)
-            return
-        if role == "versionchanged":
-            self._seen_semantic_block = True
-            text = self._get_node_text(node)
-            title_text = self._get_node_title_text(node)
-            self.version_changed.append(
-                self._parse_version_block(text, title=title_text)
-            )
+        if self._extract_lifecycle_role(node, role):
             return
 
         was_seen = self._seen_semantic_block
@@ -758,20 +758,7 @@ class SemanticExtractorVisitor(NodeVisitor):
         old_role = self._current_role
         if role:
             self._seen_semantic_block = True
-            title_text = self._get_node_title_text(node)
-            if role == "deprecated":
-                text = self._get_node_text(node)
-                self._handle_deprecated_node(text, title=title_text)
-                return
-            if role == "versionadded":
-                text = self._get_node_text(node)
-                self.version_added = self._parse_version_block(text, title=title_text)
-                return
-            if role == "versionchanged":
-                text = self._get_node_text(node)
-                self.version_changed.append(
-                    self._parse_version_block(text, title=title_text)
-                )
+            if self._extract_lifecycle_role(node, role):
                 return
             self._current_role = role
         self.generic_visit(node)
@@ -782,20 +769,7 @@ class SemanticExtractorVisitor(NodeVisitor):
         old_role = self._current_role
         if role:
             self._seen_semantic_block = True
-            title_text = self._get_node_title_text(node)
-            if role == "deprecated":
-                text = self._get_node_text(node)
-                self._handle_deprecated_node(text, title=title_text)
-                return
-            if role == "versionadded":
-                text = self._get_node_text(node)
-                self.version_added = self._parse_version_block(text, title=title_text)
-                return
-            if role == "versionchanged":
-                text = self._get_node_text(node)
-                self.version_changed.append(
-                    self._parse_version_block(text, title=title_text)
-                )
+            if self._extract_lifecycle_role(node, role):
                 return
             self._current_role = role
         self.generic_visit(node)
@@ -804,23 +778,7 @@ class SemanticExtractorVisitor(NodeVisitor):
     def visit_admonition(self, node: Admonition) -> None:
         variant = getattr(node, "variant", "")
         role = self._get_block_role(node) or variant
-        title_text = self._get_node_title_text(node)
-        if role == "deprecated":
-            self._seen_semantic_block = True
-            text = self._get_node_text(node)
-            self._handle_deprecated_node(text, title=title_text)
-            return
-        if role == "versionadded":
-            self._seen_semantic_block = True
-            text = self._get_node_text(node)
-            self.version_added = self._parse_version_block(text, title=title_text)
-            return
-        if role == "versionchanged":
-            self._seen_semantic_block = True
-            text = self._get_node_text(node)
-            self.version_changed.append(
-                self._parse_version_block(text, title=title_text)
-            )
+        if self._extract_lifecycle_role(node, role):
             return
         self.generic_visit(node)
 
@@ -829,20 +787,7 @@ class SemanticExtractorVisitor(NodeVisitor):
         old_role = self._current_role
         if role:
             self._seen_semantic_block = True
-            title_text = self._get_node_title_text(node)
-            if role == "deprecated":
-                text = self._get_node_text(node)
-                self._handle_deprecated_node(text, title=title_text)
-                return
-            if role == "versionadded":
-                text = self._get_node_text(node)
-                self.version_added = self._parse_version_block(text, title=title_text)
-                return
-            if role == "versionchanged":
-                text = self._get_node_text(node)
-                self.version_changed.append(
-                    self._parse_version_block(text, title=title_text)
-                )
+            if self._extract_lifecycle_role(node, role):
                 return
             self._current_role = role
         self.generic_visit(node)

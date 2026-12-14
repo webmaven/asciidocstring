@@ -276,9 +276,8 @@ def test_parse_style_invalid() -> None:
 
 def test_parse_positional_style() -> None:
     google_doc = "Args:\n    x (int): Val\n"
-    doc = asciidocstring.parse(google_doc, "google")
-    assert len(doc.parameters) == 1
-    assert doc.parameters[0].name == "x"
+    with pytest.raises(TypeError):
+        asciidocstring.parse(google_doc, "google")  # type: ignore[arg-type]
 
 
 def test_parse_style_auto_missing_griffe_fallback() -> None:

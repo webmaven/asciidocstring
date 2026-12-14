@@ -64,7 +64,11 @@ from .models import (
     TestBlock,
     VersionDoc,
 )
-from .semantics import AsciiDocSyntaxWarning
+from .semantics import (
+    SECTION_ALIASES,
+    AsciiDocSyntaxWarning,
+    classify_section_title,
+)
 
 __version__ = "0.1.0a11"
 __all__ = [
@@ -73,6 +77,8 @@ __all__ = [
     "AsciiDocStringParseError",
     "AsciiDocStringWarning",
     "AsciiDocSyntaxWarning",
+    "SECTION_ALIASES",
+    "classify_section_title",
     "DocstringStyle",
     "TestBlock",
     "DocstringAttribute",

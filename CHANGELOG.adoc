@@ -7,6 +7,10 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Changed
 
+* **P1 Contracts & Semantic Cleanup (Issue pass:[#17])**:
+  ** Exported `SECTION_ALIASES` and `classify_section_title()` in `asciidocstring.__all__`.
+  ** Collapsed duplicated lifecycle role extraction (`deprecated`/`versionadded`/`versionchanged`) into `_extract_lifecycle_role()` and deduplicated `_parse_return_term` / `_parse_yield_term`.
+  ** Typed `_semantics_cache: SemanticExtractorVisitor | None = None` (removing `# type: ignore[no-any-return]`), removed the legacy `isinstance(safe_mode, str)` overload in `parse()` (now raises `TypeError`), and updated `griffe_bridge.from_sections()` to build semantic models directly via `AsciiDocStringDocument.from_semantics()` without round-tripping through Lark.
 * **Python `>=3.11` Floor & Packaging Hygiene (Issue pass:[#16])**: Raised minimum supported Python version to `>=3.11` (dropping EOL Python 3.10) and removed redundant transitive `lark` dependency pin.
 
 === Added

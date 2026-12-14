@@ -3,9 +3,9 @@
 import inspect
 import re
 import warnings
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal
 
-from asciidoctrine import AsciiDocSyntaxError, parse_to_ast
+from asciidoctrine import AsciiDocSyntaxError, Document, parse_to_ast
 
 from .models import (
     DeprecationDoc,
@@ -104,11 +104,11 @@ class AsciiDocStringDocument:
         """
         self.raw_source = raw_source
         self.safe_mode = safe_mode
-        self._semantics_cache: Any = None
+        self._semantics_cache: SemanticExtractorVisitor | None = None
         self._parse_failed: bool = False
         try:
             self.clean_source = self._clean(raw_source)
-            self.ast = self._parse(self.clean_source)
+            self._ast: Document | None = self._parse(self.clean_source)
         except AsciiDocSyntaxError as e:
             self.clean_source = getattr(self, "clean_source", str(raw_source))
             err = AsciiDocStringParseError(
@@ -230,7 +230,36 @@ class AsciiDocStringDocument:
             if not self._parse_failed:
                 visitor.extract(self.ast)
             self._semantics_cache = visitor
-        return self._semantics_cache  # type: ignore[no-any-return]
+        return self._semantics_cache
+
+    @property
+    def ast(self) -> Document:
+        """Parsed AsciiDoc AST `Document` (lazily parsed for `from_semantics` docs)."""
+        if self._ast is None:
+            self._ast = (
+                self._parse(self.clean_source) if self.clean_source else Document()
+            )
+        return self._ast
+
+    @ast.setter
+    def ast(self, value: Document) -> None:
+        self._ast = value
+
+    @classmethod
+    def from_semantics(
+        cls,
+        semantics: "SemanticExtractorVisitor",
+        raw_source: str = "",
+    ) -> "AsciiDocStringDocument":
+        """Construct a document directly from a populated visitor without parsing."""
+        doc = cls.__new__(cls)
+        doc.raw_source = raw_source
+        doc.safe_mode = False
+        doc.clean_source = raw_source
+        doc._ast = None
+        doc._semantics_cache = semantics
+        doc._parse_failed = False
+        return doc
 
     @property
     def summary(self) -> str:
@@ -500,6 +529,7 @@ def _parse_auto(docstring: str, safe_mode: bool) -> AsciiDocStringDocument:
     if (
         bridge_doc is not None
         and not bridge_doc._parse_failed
+        and bridge_doc.has_semantic_sections
         and not _looks_like_authored_asciidoc(docstring)
     ):
         bridge_doc.raw_source = docstring
@@ -530,7 +560,7 @@ def _parse_auto(docstring: str, safe_mode: bool) -> AsciiDocStringDocument:
 
 def parse(
     docstring: str,
-    safe_mode: bool | str = False,
+    safe_mode: bool = False,
     *,
     style: DocstringStyle | None = None,
 ) -> AsciiDocStringDocument:
@@ -586,12 +616,12 @@ def parse(
     `ValueError`::
         If an unrecognized `style` is specified.
     """
-    if isinstance(safe_mode, str):
-        resolved_style = safe_mode
-        actual_safe_mode = False
-    else:
-        resolved_style = style if style is not None else "asciidoc"
-        actual_safe_mode = bool(safe_mode)
+    if type(safe_mode) is not bool:
+        raise TypeError(
+            "safe_mode must be a bool; pass style=... as a keyword argument."
+        )
+    resolved_style = style if style is not None else "asciidoc"
+    actual_safe_mode = bool(safe_mode)
 
     if resolved_style not in ("asciidoc", "auto", "google", "numpy", "sphinx"):
         raise ValueError(
@@ -606,8 +636,7 @@ def parse(
         try:
             from .griffe_bridge import from_griffe
 
-            bridge_style = cast(Literal["google", "numpy", "sphinx"], resolved_style)
-            return from_griffe(docstring, style=bridge_style)
+            return from_griffe(docstring, style=resolved_style)
         except ImportError as e:
             if actual_safe_mode:
                 warnings.warn(str(e), AsciiDocStringWarning, stacklevel=2)
