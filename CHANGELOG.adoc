@@ -5,6 +5,10 @@ This document details all notable changes and releases for `asciidocstring`.
 
 == [Unreleased]
 
+=== Changed
+
+* **Python `>=3.11` Floor & Packaging Hygiene (Issue pass:[#16])**: Raised minimum supported Python version to `>=3.11` (dropping EOL Python 3.10) and removed redundant transitive `lark` dependency pin.
+
 === Added
 
 * **AsciiDocSyntaxWarning for Contiguous Paragraph Stitching (Issue https://github.com/webmaven/asciidoctrine/issues/174[webmaven/asciidoctrine#174])**:
