@@ -133,16 +133,69 @@ IMPORTANT: AsciiDoc requires a blank line between a paragraph and an ensuing lis
 
 Semantic sections provide machine-readable metadata that IDEs, documentation generators (like Sphinx), and static analysis tools extract and inspect.
 
+=== Recommended Conventions & Canonical Forms
+
+AsciiDoc and `asciidocstring` provide flexible syntax options to ease adoption and maintain backwards compatibility with existing or migrated docstrings. However, to ensure visual consistency, clean diffs, and predictable rendering across all AsciiDoc backends, **authors should adhere to the canonical conventions below**:
+
+[cols="1,2,2,3", options="header"]
+|===
+| Semantic Element | Canonical / Recommended Syntax | Discouraged / Alternate Syntaxes | Rationale
+
+| *Section Declaration*
+| Canonical block attribute: +
+  `[parameters]`, `[returns]`, `[raises]`, `[yields]`, `[receives]`, `[warns]`, `[attributes]`, `[examples]`
+| Section headers (`== Parameters`), block titles (`.Parameters`), informal synonyms (`[args]`, `[params]`, `[return]`)
+| Block attributes preserve valid AsciiDoc structure without polluting document outline hierarchies or colliding with example/table titles. Canonical plural nouns ensure project-wide consistency.
+
+| *Type Annotations*
+| Left-Hand Side (LHS): +
+  `` `name` (type, optional):: ``
+| Right-Hand Side (RHS): +
+  `` `name`:: (`type`, optional) ``
+| LHS mirrors standard Python signature conventions (`name: type`), keeps the identifier and type atomic on the term side of `::`, and prevents punctuation clutter in description prose.
+
+| *Default Values*
+| `Defaults to <value>.`
+| `default is X`, `default=X`, `defaults: X`
+| Full-sentence capitalization reads naturally in plain text, aligns with standard Python/NumPy documentation prose, and clearly distinguishes the default value clause.
+
+| *Deprecations*
+| Admonition with role: +
+  `[.deprecated]` + `WARNING: ...` +
+  _or_ `[WARNING.deprecated]` block
+| Open blocks (`[deprecated]` + `~~~~`), bare style blocks (`[deprecated]`)
+| Admonition markup renders with proper visual callout styling in all AsciiDoc backends (HTML, PDF) as well as Sphinx reST directives.
+
+| *Version Lifecycle*
+| Admonition with role: +
+  `[.versionadded]` / `[.versionchanged]` +
+  _or_ `[NOTE.versionadded]` / `[NOTE.versionchanged]` block
+| Bare attribute entries (`:versionadded: 1.0`), unless writing compact non-visual docstrings
+| Admonitions provide clear, styled release callouts in documentation; attribute entries should be reserved for minimal single-line headers.
+
+| *Multiline Attributes*
+| Standard backslash continuation: +
+  `:name: value \` + newline
+| Contiguous paragraph stitching without backslash
+| Standard AsciiDoc trailing backslash syntax avoids ambiguity and prevents `AsciiDocSyntaxWarning` from being emitted.
+
+| *Doctest Blocks*
+| `[source,python,test]` +
+  _or_ `[source,python]` with `>>>`
+| Multi-line attribute chaining (`[.test]` + `[source,python]`)
+| Single attribute list `[source,python,test]` is concise, robust, and standard in AsciiDoc.
+|===
+
 `asciidocstring` recognizes semantic sections identified by:
 
 * *Block Attributes* (recommended): `[parameters]`, `[returns]`, `[raises]`, `[yields]`, `[receives]`, `[warns]`, `[attributes]`, `[deprecated]`, `[examples]`.
-* *Section Headers*: `== Parameters`, `== Returns`, `== Raises`, etc.
-* *Block Titles*: `.Parameters`, `.Returns`, `.Raises`, etc.
-* *Common Synonyms*: `[args]`, `[params]`, `[arguments]`, `[return]`, `[exceptions]`, `[warnings]`, `[attrs]`, `[deprecation]`.
+* *Section Headers* (compatibility): `== Parameters`, `== Returns`, `== Raises`, etc.
+* *Block Titles* (compatibility): `.Parameters`, `.Returns`, `.Raises`, etc.
+* *Common Synonyms* (compatibility): `[args]`, `[params]`, `[arguments]`, `[return]`, `[exceptions]`, `[warnings]`, `[attrs]`, `[deprecation]`.
 
 === Parameters (`[parameters]`)
 
-Document function, method, or constructor arguments using description lists under a `[parameters]` block attribute (or synonyms `[args]`, `[params]`, `[arguments]`).
+Document function, method, or constructor arguments using description lists under the canonical `[parameters]` block attribute. Synonyms like `[args]`, `[params]`, and `[arguments]` are accepted for compatibility with migrated docstrings, but should not be used in newly authored AsciiDoc docstrings.
 
 `asciidocstring` supports two type-annotation styles:
 
@@ -159,7 +212,7 @@ Place the type annotation in parentheses directly following the parameter name o
 `flags` (optional):: Bitmask configuration flags.
 ----
 
-==== Right-Hand Side (RHS) Style
+==== Right-Hand Side (RHS) Style (Supported for Compatibility)
 
 Place the type annotation in parentheses at the start of the description definition on the right side of the `::` delimiter:
 
@@ -170,6 +223,8 @@ Place the type annotation in parentheses at the start of the description definit
 `timeout`:: (`int`, optional) Connection timeout in seconds. Defaults to `30`.
 `retry_count`:: (`int`) Maximum number of retries. default is 3.
 ----
+
+NOTE: RHS style is supported for compatibility with existing or migrated docstrings. Authors of new docstrings should use the cleaner Left-Hand Side (LHS) style (` `name` (type):: `).
 
 ==== Composite & Generic Types
 
@@ -187,13 +242,25 @@ Multiple types in parentheses are parsed as union types joined by `|`. Bracket-a
 
 Default values are automatically extracted and populated into the semantic AST model (`param.default`). When a default value is specified, `optional` is automatically inferred as `True`.
 
-Supported default formats include:
+===== Recommended Format: `Defaults to X.`
+
+Always write default values as a capitalized sentence ending with a period:
+
+[source,asciidoc]
+----
+`timeout` (int, optional):: Connection timeout in seconds. Defaults to `30`.
+`mode` (str, optional):: Execution mode. Defaults to `"sync"`.
+----
+
+===== Alternate Formats (Supported for Compatibility)
+
+The following alternate default formats are recognized during extraction, but should be avoided in newly authored docstrings in favor of `Defaults to X.`:
 
 [cols="1m,2", options="header"]
 |===
 | Syntax Format | Example
 
-| `Defaults to X`
+| `Defaults to X` (Recommended)
 | `` `timeout` (int, optional):: Connection timeout. Defaults to `30`. ``
 
 | `default is X`
@@ -213,7 +280,7 @@ TIP: Default values can be unquoted numbers (`30`, `1.5`), quoted string literal
 
 === Returns (`[returns]`)
 
-Document the return value of a function or method using a description list under `[returns]` (or `[return]`):
+Document the return value of a function or method using a description list under the canonical `[returns]` block attribute (the singular synonym `[return]` is supported for compatibility but discouraged):
 
 [source,asciidoc]
 ----
@@ -265,7 +332,7 @@ When parsed into `DocstringYield`, both `yield_obj.name` (`"chunk"`) and `yield_
 
 === Exceptions & Raises (`[raises]`)
 
-Document exceptions that may be raised by the function, method, or property under `[raises]` (or `[raise]`, `[exceptions]`, `[exception]`):
+Document exceptions that may be raised by the function, method, or property under the canonical `[raises]` block attribute (synonyms `[raise]`, `[exceptions]`, and `[exception]` are supported for compatibility but discouraged):
 
 [source,asciidoc]
 ----
@@ -277,7 +344,7 @@ Document exceptions that may be raised by the function, method, or property unde
 
 === Warnings (`[warns]`)
 
-Document warnings that may be triggered under specific runtime conditions using `[warns]` (or `[warn]`, `[warnings]`, `[warning]`):
+Document warnings that may be triggered under specific runtime conditions using the canonical `[warns]` block attribute (synonyms `[warn]`, `[warnings]`, and `[warning]` are supported for compatibility but discouraged):
 
 [source,asciidoc]
 ----
@@ -288,7 +355,7 @@ Document warnings that may be triggered under specific runtime conditions using 
 
 === Attributes (`[attributes]`)
 
-Document module-level variables, class variables, or instance attributes under `[attributes]` (or `[attribute]`, `[attrs]`):
+Document module-level variables, class variables, or instance attributes under the canonical `[attributes]` block attribute (synonyms `[attribute]` and `[attrs]` are supported for compatibility but discouraged):
 
 [source,asciidoc]
 ----
@@ -354,9 +421,9 @@ Use `execute_query_async` instead.
 ====
 ----
 
-==== Style Block or Paragraph Format
+==== Style Block or Paragraph Format (Compatibility)
 
-Standard style-positional blocks are also supported:
+Standard style-positional blocks are also supported for backwards compatibility:
 
 [source,asciidoc]
 ----
@@ -366,7 +433,9 @@ Deprecated in version 2.4.0: Use `execute_query_async` instead.
 ====
 ----
 
-==== Open Block or Paragraph Format
+NOTE: Bare style blocks (`[deprecated]`) lack standard admonition styling in standalone AsciiDoc processors. Role-annotated admonitions (`[.deprecated]` or `[WARNING.deprecated]`) are recommended.
+
+==== Open Block or Paragraph Format (Compatibility)
 
 [source,asciidoc]
 ----
@@ -383,6 +452,8 @@ Or as a direct paragraph:
 [deprecated]
 Deprecated in version 1.5: Pass explicit `encoding` parameter.
 ----
+
+NOTE: Open blocks and raw paragraphs are supported for compatibility with older docstring formats, but role-annotated admonitions are strongly preferred.
 
 === Version Lifecycle & Change Tracking (`[.versionadded]`, `[.versionchanged]`)
 
@@ -1015,15 +1086,15 @@ doc = asciidocstring.parse(malformed_docstring, safe_mode=True)
 | `Extended details go here.`
 | Subsequent paragraphs before any semantic block.
 
-| *Parameters (LHS)*
+| *Parameters (LHS, Recommended)*
 | `[parameters]` +
   `` `name` (type, optional):: Desc. Defaults to `0`. ``
 | Typed argument with default value.
 
-| *Parameters (RHS)*
+| *Parameters (RHS, Alternate)*
 | `[parameters]` +
   `` `name`:: (`type`, optional) Desc. default=0. ``
-| Alternate typed argument convention.
+| Alternate typed argument convention (compatibility only).
 
 | *Returns*
 | `[returns]` +
@@ -1067,12 +1138,16 @@ doc = asciidocstring.parse(malformed_docstring, safe_mode=True)
   `NOTE: Behavior changed.`
 | Version modification notice.
 
-| *Deprecated*
+| *Deprecated (Recommended)*
 | `[.deprecated]` +
   `.2.0` +
   `WARNING: Reason.` +
-  _or_ `[deprecated]` block
+  _or_ `[WARNING.deprecated]` block
 | Deprecation notice with version.
+
+| *Deprecated (Alternate)*
+| `[deprecated]` block
+| Deprecation block (compatibility only).
 
 | *Doctests*
 | `[source,python,test]` +
