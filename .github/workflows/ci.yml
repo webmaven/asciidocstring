@@ -18,6 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify LF line endings
+        shell: bash
+        run: |
+          bad=$(git ls-files --eol | grep -E 'i/crlf|w/crlf' || true)
+          if [ -n "$bad" ]; then
+            echo "CRLF detected in tracked text files:"
+            echo "$bad"
+            exit 1
+          fi
+
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:

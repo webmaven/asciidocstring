@@ -77,6 +77,9 @@ src = ["src"]
 select = ["E", "F", "I", "UP", "B"]
 ignore = []
 
+[tool.ruff.format]
+line-ending = "lf"
+
 [tool.mypy]
 python_version = "3.14"
 strict = true
