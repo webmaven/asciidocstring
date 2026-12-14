@@ -202,7 +202,9 @@ def from_sections(
                 default_str: str | None = str(default) if default is not None else None
                 if default_str is None:
                     m_def = re.search(
-                        r"defaults to\s+`?([^`.\s]+)`?", desc, re.IGNORECASE
+                        r"(?:defaults?\s+to|default\s*:)\s*`?([^`.\s)]+)`?",
+                        desc,
+                        re.IGNORECASE,
                     )
                     if m_def:
                         default_str = m_def.group(1)
