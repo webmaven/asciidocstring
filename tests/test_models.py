@@ -96,9 +96,8 @@ def test_docstring_models_instantiation() -> None:
 
 def test_testblock_and_docstring_example_harmonization() -> None:
     from asciidocstring.models import DocstringExample, TestBlock
-    from asciidocstring.visitors import TestBlock as VisitorTestBlock
 
-    # TestBlock from models or visitors is harmonized with DocstringExample
+    # TestBlock is harmonized with DocstringExample
     tb = TestBlock(
         content="assert 1 == 1",
         language="python",
@@ -108,7 +107,6 @@ def test_testblock_and_docstring_example_harmonization() -> None:
     )
     assert isinstance(tb, DocstringExample)
     assert isinstance(tb, TestBlock)
-    assert isinstance(tb, VisitorTestBlock)
     assert tb.content == "assert 1 == 1"
     assert tb.language == "python"
     assert tb.line_number == 5

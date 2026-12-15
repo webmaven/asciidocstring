@@ -51,15 +51,16 @@ A pure-Python semantic parser, extractor, and translator for Python docstrings w
       ┌───────┼──────────────────────────┬────────────────────────┐
       ▼                                  ▼                        ▼
 ┌───────────┐                      ┌───────────┐            ┌───────────┐
-│ to_rest() │                      │extract_   │            │ Semantic  │
+│  doc.ast  │                      │extract_   │            │ Semantic  │
 │           │                      │  tests()  │            │Properties │
 └─────┬─────┘                      └─────┬─────┘            └─────┬─────┘
       │                                  │                        │
       ▼                                  ▼                        ▼
 ┌───────────┐                      ┌───────────┐            ┌───────────┐
-│Sphinx reST│                      │Executable │            │Structured │
-│           │                      │ Doctests  │            │  Models   │
-└───────────┘                      └───────────┘            └───────────┘
+│Renderers  │                      │Executable │            │Structured │
+│(Sphinx/   │                      │ Doctests  │            │  Models   │
+│ Golem/etc)│                      └───────────┘            └───────────┘
+└───────────┘
 ----
 
 This parsed semantic representation can be used by downstream libraries to:
@@ -117,9 +118,8 @@ docstring = """
 # Parse the raw docstring (automatically cleans leading docstring indentation)
 doc = asciidocstring.parse(docstring)
 
-# Translate the docstring into reStructuredText (reST) for Sphinx
-rest_text = doc.to_rest()
-print(rest_text)
+# Inspect the format-neutral AsciiDoc AST (or pass `doc` to sphinx-asciidoctrine / golem)
+print(doc.ast.plain_text)
 
 # Extract code blocks tagged for doctesting
 test_blocks = doc.extract_tests(language="python")

@@ -1,76 +1,9 @@
-"""Tests verifying AsciiDoc docstrings on visitors.py and semantics.py APIs."""
+"""Tests verifying AsciiDoc docstrings on semantics.py APIs."""
 
 import inspect
 
 import asciidocstring
 from asciidocstring.semantics import SemanticExtractorVisitor
-from asciidocstring.visitors import ReSTSerializerVisitor, TestBlockExtractorVisitor
-
-TestBlockExtractorVisitor.__test__ = False
-
-
-def test_test_block_extractor_init_docstring() -> None:
-    doc = inspect.getdoc(TestBlockExtractorVisitor.__init__)
-    assert doc is not None
-    assert "[parameters]" in doc
-    assert "`target_language` (str)::" in doc
-    assert "`requires_test_marker` (bool)::" in doc
-
-    # Verify self-parsing
-    parsed = asciidocstring.parse(doc)
-    param_names = [p.name for p in parsed.parameters]
-    assert param_names == ["target_language", "requires_test_marker"]
-
-
-def test_test_block_extractor_extract_docstring() -> None:
-    doc = inspect.getdoc(TestBlockExtractorVisitor.extract)
-    assert doc is not None
-    assert "[parameters]" in doc
-    assert "`node` (Any)::" in doc
-    assert "[returns]" in doc
-    assert "`list[TestBlock]`::" in doc or "`List[TestBlock]`::" in doc
-
-    # Verify self-parsing
-    parsed = asciidocstring.parse(doc)
-    param_names = [p.name for p in parsed.parameters]
-    assert param_names == ["node"]
-    assert len(parsed.returns) == 1
-    assert parsed.returns[0].type_name in ("list[TestBlock]", "List[TestBlock]")
-
-
-def test_rest_serializer_serialize_docstring() -> None:
-    doc = inspect.getdoc(ReSTSerializerVisitor.serialize)
-    assert doc is not None
-    assert "[parameters]" in doc
-    assert "`node` (Any)::" in doc
-    assert "[returns]" in doc
-    assert "`str`::" in doc
-    assert "[source,python]" in doc
-    assert "----" in doc
-
-    # Verify self-parsing
-    parsed = asciidocstring.parse(doc)
-    param_names = [p.name for p in parsed.parameters]
-    assert param_names == ["node"]
-    assert len(parsed.returns) == 1
-    assert parsed.returns[0].type_name == "str"
-    assert len(parsed.examples) >= 1
-
-
-def test_rest_serializer_render_inline_docstring() -> None:
-    doc = inspect.getdoc(ReSTSerializerVisitor.render_inline)
-    assert doc is not None
-    assert "[parameters]" in doc
-    assert "`node` (Any)::" in doc
-    assert "[returns]" in doc
-    assert "`str`::" in doc
-
-    # Verify self-parsing
-    parsed = asciidocstring.parse(doc)
-    param_names = [p.name for p in parsed.parameters]
-    assert param_names == ["node"]
-    assert len(parsed.returns) == 1
-    assert parsed.returns[0].type_name == "str"
 
 
 def test_semantic_extractor_class_docstring() -> None:

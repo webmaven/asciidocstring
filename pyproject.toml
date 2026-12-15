@@ -29,7 +29,6 @@ griffe = ["griffe>=1.0.0"]
 test = [
     "pytest",
     "pytest-cov",
-    "docutils",
     "griffe>=1.0.0",
 ]
 lint = [
@@ -40,7 +39,6 @@ lint = [
 dev = [
     "pytest",
     "pytest-cov",
-    "docutils",
     "griffe>=1.0.0",
     "ruff",
     "mypy",

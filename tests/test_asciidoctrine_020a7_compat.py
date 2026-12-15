@@ -14,12 +14,11 @@ def test_hanging_indented_list_items_in_docstring() -> None:
            and registers each entry in order.
     """)
     assert doc.summary == "Process plugins."
-    rest = doc.to_rest()
-    assert "Discovery pass: Scans entry points" in rest
-    assert "Registration pass: Iterates config.plugins" in rest
-    # Ensure no spurious literal block was created
-    assert ".. code-block::" not in rest
-    assert "::" not in rest
+    text = doc.ast.plain_text
+    assert "Discovery pass: Scans entry points" in text
+    assert "Registration pass: Iterates config.plugins" in text
+    # Ensure no spurious literal/listing block was created
+    assert not any(b.name in ("listing", "literal") for b in doc.ast.blocks)
 
 
 def test_hanging_indented_list_in_griffe_bridge() -> None:
@@ -35,10 +34,10 @@ def test_hanging_indented_list_in_griffe_bridge() -> None:
         """,
         style="google",
     )
-    rest = doc.to_rest()
-    assert "Discovery pass: Scans entry points" in rest
-    assert "Registration pass: Iterates config.plugins" in rest
-    assert ".. code-block::" not in rest
+    text = doc.ast.plain_text
+    assert "Discovery pass: Scans entry points" in text
+    assert "Registration pass: Iterates config.plugins" in text
+    assert not any(b.name in ("listing", "literal") for b in doc.ast.blocks)
 
 
 def test_backslash_escaped_inline_formatting() -> None:

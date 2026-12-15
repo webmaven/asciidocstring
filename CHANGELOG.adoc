@@ -7,6 +7,8 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Changed
 
+* **Full Renderer Neutrality (Issue pass:[#18])**: Relocated `ReSTSerializerVisitor` and `tests/test_renderer.py` into `sphinx-asciidoctrine` (`sphinx_asciidoctrine.rest_serializer`), removed `AsciiDocStringDocument.to_rest()` and `src/asciidocstring/visitors.py`, updated `extract_tests()` to filter `self.semantics.examples` directly, and removed `docutils` from `[project.optional-dependencies].{test,dev}`.
+
 * **P1 Contracts & Semantic Cleanup (Issue pass:[#17])**:
   ** Exported `SECTION_ALIASES` and `classify_section_title()` in `asciidocstring.__all__`.
   ** Collapsed duplicated lifecycle role extraction (`deprecated`/`versionadded`/`versionchanged`) into `_extract_lifecycle_role()` and deduplicated `_parse_return_term` / `_parse_yield_term`.

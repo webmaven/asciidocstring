@@ -21,13 +21,32 @@ from .models import (
     TestBlock,
     VersionDoc,
 )
-from .visitors import ReSTSerializerVisitor, TestBlockExtractorVisitor
 
 if TYPE_CHECKING:
     from .semantics import SemanticExtractorVisitor
 
 
 DocstringStyle = Literal["asciidoc", "auto", "google", "numpy", "sphinx"]
+
+
+def _has_test_marker(attrs: dict[str, Any]) -> bool:
+    """Return True if a listing's attributes carry a ``test`` marker."""
+    if attrs.get("style") == "test":
+        return True
+    role = attrs.get("role")
+    if isinstance(role, str) and "test" in role.split():
+        return True
+    if isinstance(role, (list, tuple, set)) and "test" in role:
+        return True
+    options = attrs.get("options") or attrs.get("opts")
+    if isinstance(options, str) and "test" in [o.strip() for o in options.split(",")]:
+        return True
+    if isinstance(options, (list, tuple, set)) and "test" in options:
+        return True
+    for k, v in attrs.items():
+        if str(k).isdigit() and v == "test":
+            return True
+    return False
 
 
 class AsciiDocStringParseError(ValueError):
@@ -180,22 +199,6 @@ class AsciiDocStringDocument:
             ]
         )
 
-    def to_rest(self) -> str:
-        """Render parsed ASG into standard reStructuredText.
-
-        [source,python]
-        ----
-        doc = asciidocstring.parse("A simple docstring.")
-        rest_output = doc.to_rest()
-        assert "A simple docstring." in rest_output
-        ----
-
-        [returns]
-        `str`:: Serialized reStructuredText representation for Sphinx and docutils.
-        """
-        visitor = ReSTSerializerVisitor()
-        return visitor.serialize(self.ast)
-
     def extract_tests(
         self, language: str = "python", requires_test_marker: bool = False
     ) -> list[TestBlock]:
@@ -212,8 +215,19 @@ class AsciiDocStringDocument:
         `list[TestBlock]`::
             Extracted test blocks with code content, line numbers, and flags.
         """
-        visitor = TestBlockExtractorVisitor(language, requires_test_marker)
-        return visitor.extract(self.ast)
+        target_lang = language.lower()
+        results: list[TestBlock] = []
+        for ex in self.semantics.examples:
+            ex_lang = (ex.language or "").lower()
+            is_target_lang = (ex_lang == target_lang) or (
+                not ex_lang and target_lang == "python"
+            )
+            if not is_target_lang:
+                continue
+            if requires_test_marker and not _has_test_marker(ex.attributes):
+                continue
+            results.append(ex)
+        return results
 
     @property
     def semantics(self) -> "SemanticExtractorVisitor":

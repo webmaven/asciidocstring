@@ -63,15 +63,14 @@ def test_safe_parsing_mode() -> None:
 
     # Check that a fallback admonition warning block AST was built
     assert doc.ast is not None
-
-    # Check that to_rest() compiles the fallback admonition successfully
-    serialized = doc.to_rest()
-    assert ".. warning::" in serialized
-    assert "Failed to parse AsciiDoc docstring: AsciiDoc Parse Error:" in serialized
-    assert ".. code-block:: asciidoc" in serialized
-    assert ":: invalid" in serialized
-    # Check that visual caret pointer points to first character of ":: invalid"
-    assert "^" in serialized
+    assert len(doc.ast.blocks) == 1
+    admonition = doc.ast.blocks[0]
+    assert admonition.name == "admonition"
+    assert getattr(admonition, "variant", None) == "warning"
+    admon_text = admonition.plain_text
+    assert "Failed to parse AsciiDoc docstring: AsciiDoc Parse Error:" in admon_text
+    assert ":: invalid" in admon_text
+    assert "^" in admon_text
 
 
 def test_safe_parsing_mode_general_exceptions() -> None:
@@ -80,7 +79,7 @@ def test_safe_parsing_mode_general_exceptions() -> None:
     with pytest.warns(asciidocstring.AsciiDocStringWarning) as record:
         doc2 = asciidocstring.parse(None, safe_mode=True)  # type: ignore
     assert len(record) == 1
-    assert "Failed to parse" in doc2.to_rest()
+    assert "Failed to parse" in doc2.ast.plain_text
 
 
 def test_safe_mode_semantic_fallback_properties() -> None:
@@ -103,9 +102,9 @@ def test_safe_mode_semantic_fallback_properties() -> None:
     assert doc.version_changed == []
     assert doc.deprecated_role is None
     assert doc.is_experimental is False
-    # to_rest() and ast should still produce the warning admonition
+    # ast should still produce the warning admonition
     assert doc.ast is not None
-    assert ".. warning::" in doc.to_rest()
+    assert doc.ast.blocks[0].name == "admonition"
 
 
 def test_document_repr_and_str() -> None:

@@ -74,20 +74,6 @@ def test_asciidocstring_document_init_docstring() -> None:
     assert parsed.raises[0].type_name == "AsciiDocStringParseError"
 
 
-def test_asciidocstring_document_to_rest_docstring() -> None:
-    doc = inspect.getdoc(AsciiDocStringDocument.to_rest)
-    assert doc is not None
-    assert "[returns]" in doc
-    assert "`str`::" in doc
-    assert "[source,python]" in doc
-    assert "----" in doc
-
-    # Verify self-parsing
-    parsed = asciidocstring.parse(doc)
-    assert len(parsed.returns) == 1
-    assert parsed.returns[0].type_name == "str"
-
-
 def test_asciidocstring_document_extract_tests_docstring() -> None:
     doc = inspect.getdoc(AsciiDocStringDocument.extract_tests)
     assert doc is not None

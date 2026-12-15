@@ -796,7 +796,7 @@ class SemanticExtractorVisitor(NodeVisitor):
     def visit_listing(self, node: Listing) -> None:
         attrs = getattr(node, "attributes", {}) or {}
         lang = attrs.get("language", "python")
-        content = self._get_node_text(node)
+        content = node.stripped_code
         line_number = 1
         if hasattr(node, "location") and node.location:
             line_number = node.location[0].get("line", 1)
