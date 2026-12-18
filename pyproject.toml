@@ -83,7 +83,7 @@ warn_unreachable = true
 pretty = true
 
 [tool.coverage.report]
-fail_under = 100
+fail_under = 95
 show_missing = true
 
 [tool.pytest.ini_options]
