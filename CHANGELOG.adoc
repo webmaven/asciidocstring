@@ -5,60 +5,25 @@ This document details all notable changes and releases for `asciidocstring`.
 
 == [0.2.0a1] - 2026-12-17
 
-=== Changed
-
-* **Minimum `asciidoctrine` Dependency:** Raised the minimum required `asciidoctrine` dependency to `>=0.3.0a1`.
-
-* **Full Renderer Neutrality (Issue pass:[#18])**: Relocated `ReSTSerializerVisitor` and `tests/test_renderer.py` into `sphinx-asciidoctrine` (`sphinx_asciidoctrine.rest_serializer`), removed `AsciiDocStringDocument.to_rest()` and `src/asciidocstring/visitors.py`, updated `extract_tests()` to filter `self.semantics.examples` directly, and removed `docutils` from `[project.optional-dependencies].{test,dev}`.
-
-* **P1 Contracts & Semantic Cleanup (Issue pass:[#17])**:
-  ** Exported `SECTION_ALIASES` and `classify_section_title()` in `asciidocstring.__all__`.
-  ** Collapsed duplicated lifecycle role extraction (`deprecated`/`versionadded`/`versionchanged`) into `_extract_lifecycle_role()` and deduplicated `_parse_return_term` / `_parse_yield_term`.
-  ** Typed `_semantics_cache: SemanticExtractorVisitor | None = None` (removing `# type: ignore[no-any-return]`), removed the legacy `isinstance(safe_mode, str)` overload in `parse()` (now raises `TypeError`), and updated `griffe_bridge.from_sections()` to build semantic models directly via `AsciiDocStringDocument.from_semantics()` without round-tripping through Lark.
-* **Python `>=3.11` Floor & Packaging Hygiene (Issue pass:[#16])**: Raised minimum supported Python version to `>=3.11` (dropping EOL Python 3.10) and removed redundant transitive `lark` dependency pin.
-
 === Added
 
-* **AsciiDocSyntaxWarning for Contiguous Paragraph Stitching (Issue https://github.com/webmaven/asciidoctrine/issues/174[webmaven/asciidoctrine#174])**:
-  ** Added `AsciiDocSyntaxWarning(UserWarning)` exported in `asciidocstring`.
-  ** Emits an `AsciiDocSyntaxWarning` when contiguous paragraph stitching repairs an attribute entry missing standard trailing backslash (` \`) line continuations.
-* **Versioning and Deprecation Admonition Roles**:
-  ** Formalized role-based admonition syntax for version tracking and deprecation notices using `[.versionadded]`, `[.versionchanged]`, and `[.deprecated]` roles, including combined style-role shorthand (e.g. `[NOTE.versionadded]`, `[WARNING.deprecated]`).
-  ** Supports both single-line paragraph admonitions (e.g., `NOTE:`, `WARNING:`) and multi-line block admonitions (`====`), both with and without version block titles (e.g., `.1.0`).
-  ** `SemanticExtractorVisitor` extracts `version_added`, `version_changed`, and `deprecated_role` (`VersionDoc` / `DeprecationDoc`) semantic metadata with parsed version numbers and descriptions.
-  ** `ReSTSerializerVisitor.visit_admonition` serializes versioning and deprecation admonitions directly to standard Sphinx directives (`.. versionadded:: <version>`, `.. versionchanged:: <version>`, and `.. deprecated:: <version>`).
-  ** Updated `AsciiDocStringDocument.has_semantic_sections` to detect `version_added`, `version_changed`, and `deprecated_role`.
-* **Griffe Max-Sections Auto-Detection (Issue https://github.com/webmaven/asciidocstring/issues/14[#14])**:
-  ** Configured `from_griffe(..., style="auto")` to use `method="max_sections"` during Griffe docstring parsing. This circumvents upstream Griffe issue https://github.com/mkdocstrings/griffe/issues/525[mkdocstrings/griffe#525] where heuristic regexes omit the standard plural `Notes` section for NumPy docstrings.
-  ** Added strict tripwire test (`test_griffe_infer_docstring_style_numpy_notes_tripwire`) to detect upstream resolution of Griffe issue #525.
-* **Unified `parse(docstring, style='auto')` and Multi-Style Ingestion (Issue https://github.com/webmaven/asciidocstring/issues/13[#13])**:
-  ** Added `style` parameter to `parse(docstring, safe_mode=False, *, style="asciidoc")` supporting `"asciidoc"`, `"auto"`, `"google"`, `"numpy"`, and `"sphinx"`.
-  ** In `style="auto"` mode, `asciidocstring` automatically coordinates between Griffe docstring ingestion (Google, NumPy, Sphinx) and native AsciiDoc parsing with:
-     *** Plain prose fastpath guard avoiding redundant Lark passes.
-     *** Pre-emptive inspection of structured semantic sections via Griffe to handle NumPy/Google dash headers without listing-delimiter ambiguity.
-     *** Fallback to native AsciiDoc parsing for authored AsciiDoc syntax.
-     *** Graceful fallback to native AsciiDoc parsing when Griffe is not installed.
-  ** Added `has_semantic_sections` property to `AsciiDocStringDocument` indicating whether any structured semantic sections (parameters, returns, raises, etc.) are present.
-  ** Added `to_asciidoc` underline conversion in `griffe_bridge.py` mapping rST/NumPy section underlines (`Notes\n-----`) to AsciiDoc block titles (`.Notes`) to avoid unclosed verbatim listing block syntax errors in Lark.
-  ** Exported `DocstringStyle` type in `asciidocstring`.
+* **Multi-Style Ingestion (`parse(..., style="auto")`, Issue pass:[#13], pass:[#14]):** Added `style` (`"asciidoc"`, `"auto"`, `"google"`, `"numpy"`, `"sphinx"`), exported `DocstringStyle`, added `has_semantic_sections`, configured Griffe `method="max_sections"` for NumPy `Notes` auto-detection, and converted rST/NumPy section underlines in `to_asciidoc()`.
+* **Versioning & Deprecation Admonition Roles:** Added `[.versionadded]`, `[.versionchanged]`, and `[.deprecated]` role-based admonition extraction (`VersionDoc` / `DeprecationDoc`) for paragraph and block admonitions.
+* **`AsciiDocSyntaxWarning` (Issue https://github.com/webmaven/asciidoctrine/issues/174[webmaven/asciidoctrine#174]):** Exported `AsciiDocSyntaxWarning(UserWarning)` when contiguous paragraph stitching repairs an attribute entry missing trailing ` \` continuations.
 
 === Changed
 
-* **Minimum `asciidoctrine` Dependency:** Raised the minimum required `asciidoctrine` dependency to `>=0.3.0a1`.
-
-* **Adoption of Upstream AsciiDoctrine Parser Features (Issues https://github.com/webmaven/asciidoctrine/issues/174[#174], https://github.com/webmaven/asciidoctrine/issues/175[#175], https://github.com/webmaven/asciidoctrine/issues/176[#176])**:
-  ** Removed strict xfail tripwires for multiline attribute entry value continuation with trailing backslash (` \`) (#174) and combined style-role shorthand in block attribute lists (`[NOTE.versionadded]`, `[WARNING.deprecated]`) (#176) following upstream AsciiDoctrine support.
-  ** Modernized role, positional, and style marker inspections across `SemanticExtractorVisitor`, `TestBlockExtractorVisitor`, and `ReSTSerializerVisitor` to use `node.has_marker(...)` (Phase 2 marker unification).
+* **Dependencies & Python Floor (Issue pass:[#16]):** Raised minimum Python to `>=3.11`, bumped minimum `asciidoctrine` to `>=0.3.0a1`, and removed the redundant transitive `lark` pin.
+* **Full Renderer Neutrality (Issue pass:[#18]):** Relocated `ReSTSerializerVisitor` to `sphinx-asciidoctrine`, removed `AsciiDocStringDocument.to_rest()`, `src/asciidocstring/visitors.py`, and `docutils` test/dev dependencies, and updated `extract_tests()` to read `self.semantics.examples` directly.
+* **Contracts & Upstream Parser Adoption (Issue pass:[#17], webmaven/asciidoctrine#174–#176):** Exported `SECTION_ALIASES` and `classify_section_title()`, adopted `node.has_marker(...)`, removed legacy `isinstance(safe_mode, str)` support in `parse()`, and built `griffe_bridge.from_sections()` directly via `AsciiDocStringDocument.from_semantics()`.
 
 === Fixed
 
-* **Callout Annotations in Listing Blocks (Issue https://github.com/webmaven/asciidocstring/issues/10[#10])**: `ReSTSerializerVisitor.visit_listing` no longer raises `TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'` when reST serialization encounters a listing block with callout annotations (`<1>`, `<2>`, ...). Callout markers are now rendered back into the reST output, preserving callout annotation round-trips through the parser.
+* **Listing Callout Annotations (Issue pass:[#10]):** Preserved `<1>`, `<2>` callout annotations in listing blocks without raising `TypeError`.
 
 == [0.1.0a11] - 2026-09-13
 
 === Changed
-
-* **Minimum `asciidoctrine` Dependency:** Raised the minimum required `asciidoctrine` dependency to `>=0.3.0a1`.
 * **Expanded Python Compatibility**: Expanded `requires-python` from `>=3.14` to `>=3.10` in `pyproject.toml` and verified compatibility across Python 3.10, 3.11, 3.12, 3.13, and 3.14.
 
 === Upgraded
