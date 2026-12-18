@@ -3,11 +3,23 @@
 
 This document details all notable changes and releases for `asciidocstring`.
 
-== [Unreleased]
+== [0.2.0a1] - 2026-12-17
+
+=== Added
+
+* **Multi-Style Ingestion (`parse(..., style="auto")`, Issue pass:[#13], pass:[#14]):** Added `style` (`"asciidoc"`, `"auto"`, `"google"`, `"numpy"`, `"sphinx"`), exported `DocstringStyle`, added `has_semantic_sections`, configured Griffe `method="max_sections"` for NumPy `Notes` auto-detection, and converted rST/NumPy section underlines in `to_asciidoc()`.
+* **Versioning & Deprecation Admonition Roles:** Added `[.versionadded]`, `[.versionchanged]`, and `[.deprecated]` role-based admonition extraction (`VersionDoc` / `DeprecationDoc`) for paragraph and block admonitions.
+* **`AsciiDocSyntaxWarning` (Issue https://github.com/webmaven/asciidoctrine/issues/174[webmaven/asciidoctrine#174]):** Exported `AsciiDocSyntaxWarning(UserWarning)` when contiguous paragraph stitching repairs an attribute entry missing trailing ` \` continuations.
+
+=== Changed
+
+* **Dependencies & Python Floor (Issue pass:[#16]):** Raised minimum Python to `>=3.11`, bumped minimum `asciidoctrine` to `>=0.3.0a1`, and removed the redundant transitive `lark` pin.
+* **Full Renderer Neutrality (Issue pass:[#18]):** Relocated `ReSTSerializerVisitor` to `sphinx-asciidoctrine`, removed `AsciiDocStringDocument.to_rest()`, `src/asciidocstring/visitors.py`, and `docutils` test/dev dependencies, and updated `extract_tests()` to read `self.semantics.examples` directly.
+* **Contracts & Upstream Parser Adoption (Issue pass:[#17], webmaven/asciidoctrine#174–#176):** Exported `SECTION_ALIASES` and `classify_section_title()`, adopted `node.has_marker(...)`, removed legacy `isinstance(safe_mode, str)` support in `parse()`, and built `griffe_bridge.from_sections()` directly via `AsciiDocStringDocument.from_semantics()`.
 
 === Fixed
 
-* **Callout Annotations in Listing Blocks (Issue https://github.com/webmaven/asciidocstring/issues/10[#10])**: `ReSTSerializerVisitor.visit_listing` no longer raises `TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'` when reST serialization encounters a listing block with callout annotations (`<1>`, `<2>`, ...). Callout markers are now rendered back into the reST output, preserving callout annotation round-trips through the parser.
+* **Listing Callout Annotations (Issue pass:[#10]):** Preserved `<1>`, `<2>` callout annotations in listing blocks without raising `TypeError`.
 
 == [0.1.0a11] - 2026-09-13
 

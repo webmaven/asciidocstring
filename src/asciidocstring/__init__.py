@@ -46,6 +46,7 @@ from .document import (
     AsciiDocStringDocument,
     AsciiDocStringParseError,
     AsciiDocStringWarning,
+    DocstringStyle,
     parse,
 )
 from .griffe_bridge import from_griffe, from_sections, to_asciidoc
@@ -63,13 +64,22 @@ from .models import (
     TestBlock,
     VersionDoc,
 )
+from .semantics import (
+    SECTION_ALIASES,
+    AsciiDocSyntaxWarning,
+    classify_section_title,
+)
 
-__version__ = "0.1.0a11"
+__version__ = "0.2.0a1"
 __all__ = [
     "parse",
     "AsciiDocStringDocument",
     "AsciiDocStringParseError",
     "AsciiDocStringWarning",
+    "AsciiDocSyntaxWarning",
+    "SECTION_ALIASES",
+    "classify_section_title",
+    "DocstringStyle",
     "TestBlock",
     "DocstringAttribute",
     "DocstringDeprecated",

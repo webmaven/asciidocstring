@@ -1,5 +1,7 @@
+import pytest
+
 import asciidocstring
-from asciidocstring import parse
+from asciidocstring import AsciiDocSyntaxWarning, parse
 from asciidocstring.semantics import _split_types
 
 
@@ -132,8 +134,7 @@ def test_parse_leading_summary_and_description() -> None:
     doc = asciidocstring.parse(docstring)
     assert doc.summary == "Short summary line."
     assert (
-        doc.description
-        == "Short summary line.\n\n"
+        doc.description == "Short summary line.\n\n"
         "Second paragraph with more details.\n\n"
         "Third paragraph before parameters."
     )
@@ -241,17 +242,13 @@ def test_parse_node_text_and_admonition_edge_cases() -> None:
     # Test node with terms
     term_node_a = type("MockTerm", (), {"value": "term_a"})()
     term_node_b = type("MockTerm", (), {"value": "term_b"})()
-    mock_terms_node = type(
-        "MockTermsNode", (), {"terms": [term_node_a, term_node_b]}
-    )()
+    mock_terms_node = type("MockTermsNode", (), {"terms": [term_node_a, term_node_b]})()
     assert visitor._get_node_text(mock_terms_node) == "term_aterm_b"
 
     # Test visit_admonition with deprecated role
     mock_adm = Admonition(
         variant="deprecated",
-        blocks=[
-            type("MockBlock", (), {"value": "Deprecated in version 1.0: Old"})()
-        ],
+        blocks=[type("MockBlock", (), {"value": "Deprecated in version 1.0: Old"})()],
     )
     visitor.visit_admonition(mock_adm)
     assert visitor.deprecated is not None
@@ -783,6 +780,7 @@ def test_absent_version_fields_are_none() -> None:
 def test_document_version_properties() -> None:
     # Verify top-level exports
     from asciidocstring import DeprecationDoc, VersionDoc
+
     assert VersionDoc is not None
     assert DeprecationDoc is not None
 
@@ -837,18 +835,53 @@ def test_deprecated_note_without_replacement() -> None:
 
 
 def test_version_role_combined_inline_and_contiguous_notes() -> None:
-    doc = asciidocstring.parse("""
-    Function with combined notes.
+    with pytest.warns(
+        AsciiDocSyntaxWarning,
+        match="Contiguous paragraph stitched to :versionadded:",
+    ):
+        doc = asciidocstring.parse("""
+        Function with combined notes.
 
-    :versionadded: 1.0.0 Initial implementation.
-    Extended in subsequent patch with additional capabilities.
-    """)
-    assert doc.version_added is not None
+        :versionadded: 1.0.0 Initial implementation.
+        Extended in subsequent patch with additional capabilities.
+        """)
+        assert doc.version_added is not None
     assert doc.version_added.version == "1.0.0"
     assert doc.version_added.note == (
         "Initial implementation. Extended in subsequent "
         "patch with additional capabilities."
     )
+
+
+def test_contiguous_paragraph_stitching_emits_syntax_warning() -> None:
+    """Contiguous paragraph stitching without ' \\' emits AsciiDocSyntaxWarning."""
+    with pytest.warns(
+        AsciiDocSyntaxWarning,
+        match="Contiguous paragraph stitched to :deprecated:",
+    ):
+        doc = asciidocstring.parse("""
+        Function summary.
+
+        :deprecated: 2.0.0
+        Contiguous deprecation note without backslash.
+        """)
+        assert doc.deprecated_role is not None
+    assert doc.deprecated_role.since == "2.0.0"
+    assert doc.deprecated_role.note == "Contiguous deprecation note without backslash."
+
+    with pytest.warns(
+        AsciiDocSyntaxWarning,
+        match="Contiguous paragraph stitched to :versionchanged:",
+    ):
+        doc2 = asciidocstring.parse("""
+        Function summary.
+
+        :versionchanged: 2.1.0
+        Contiguous change note without backslash.
+        """)
+        assert len(doc2.version_changed) == 1
+    assert doc2.version_changed[0].version == "2.1.0"
+    assert doc2.version_changed[0].note == "Contiguous change note without backslash."
 
 
 def test_visit_attribute_entry_direct() -> None:
@@ -885,9 +918,7 @@ def test_embedded_attribute_entry_in_paragraph() -> None:
     visitor.visit_paragraph(para)
     assert visitor.version_added is not None
     assert visitor.version_added.version == "1.2.0"
-    assert (
-        visitor.version_added.note == "Feature note line 1. Feature note line 2."
-    )
+    assert visitor.version_added.note == "Feature note line 1. Feature note line 2."
     assert visitor._leading_paragraphs == ["Leading paragraph text."]
 
 
@@ -898,9 +929,7 @@ def test_extract_replacement_word_boundary_and_patterns() -> None:
     # Words containing "use" like "because" must not trigger false positives
     assert _extract_replacement("Deprecated because of security reasons.") is None
     assert (
-        _extract_replacement(
-            "Deprecated because reasons. Use the new_func() instead."
-        )
+        _extract_replacement("Deprecated because reasons. Use the new_func() instead.")
         == "new_func()"
     )
 
@@ -977,9 +1006,7 @@ def test_non_role_and_experimental_contiguous_paragraph_not_consumed() -> None:
     Detailed explanation of experimental algorithm.
     """)
     assert doc_experimental.is_experimental is True
-    assert (
-        doc_experimental.summary == "This is an experimental calculation function."
-    )
+    assert doc_experimental.summary == "This is an experimental calculation function."
     assert doc_experimental.description == (
         "This is an experimental calculation function.\n\n"
         "Detailed explanation of experimental algorithm."
@@ -1030,15 +1057,7 @@ def test_embedded_experimental_and_negation_in_paragraph() -> None:
 
     # :experimental: embedded does not consume trailing text as note
     para_exp = Paragraph(
-        inlines=[
-            Text(
-                value=(
-                    "Leading text.\n"
-                    ":experimental:\n"
-                    "Trailing text."
-                )
-            )
-        ]
+        inlines=[Text(value=("Leading text.\n:experimental:\nTrailing text."))]
     )
     vis_exp = SemanticExtractorVisitor()
     vis_exp.visit_paragraph(para_exp)
@@ -1088,7 +1107,6 @@ def test_embedded_experimental_and_negation_in_paragraph() -> None:
     assert vis_consec._leading_paragraphs == ["Leading text."]
 
 
-
 def test_extract_replacement_new_is_stopword() -> None:
     """'new' must not be extracted as a replacement symbol."""
     doc = asciidocstring.parse("""
@@ -1124,3 +1142,252 @@ def test_handle_attribute_role_ast_negation_trailing_bang() -> None:
     vis._handle_attribute_role("experimental!", "")  # noqa: SLF001
     assert vis.is_experimental is False
 
+
+def test_asciidoctrine_multiline_attribute_entry_continuation_tripwire() -> None:
+    """Tripwire test: alerts when upstream AsciiDoctrine implements issue #174.
+
+    When AsciiDoctrine supports trailing backslash line continuations (' \\')
+    in attribute entries, this test will XPASS (fail in strict mode),
+    indicating upstream support is ready.
+
+    Action items when triggered:
+    1. Remove the @pytest.mark.xfail decorator so this test passes normally.
+    2. Add an AsciiDocSyntaxWarning (subclassing UserWarning) in
+       SemanticExtractorVisitor._process_blocks() when contiguous paragraph
+       stitching repairs an attribute entry missing the standard ' \\'
+       continuation.
+    """
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", AsciiDocSyntaxWarning)
+        doc = asciidocstring.parse(
+            ":versionadded: 1.0 \\\nAdded support for async workers.\n"
+        )
+    assert doc.version_added is not None
+    assert doc.version_added.version == "1.0"
+    assert doc.version_added.note == "Added support for async workers."
+    # Upstream should parse the continuation as part of the attribute entry,
+    # leaving zero trailing paragraph blocks.
+    assert len(doc.ast.blocks) == 1
+    assert getattr(doc.ast.blocks[0], "attribute_name", "") == "versionadded"
+    assert getattr(doc.ast.blocks[0], "value", "").strip() == (
+        "1.0 Added support for async workers."
+    )
+
+
+def test_asciidoctrine_combined_style_role_shorthand_tripwire() -> None:
+    """Tripwire test: alerts when upstream AsciiDoctrine implements issue #176.
+
+    Asciidoctor supports combining style and role shorthand in block attribute lists,
+    e.g. `[NOTE.versionadded]`. AsciiDoctrine currently leaves this as an Example block
+    with style="NOTE.versionadded". When AsciiDoctrine issue #176 is resolved, this
+    test will XPASS (fail in strict mode), signaling that the xfail mark should be
+    removed and [NOTE.role] shorthand can be officially enabled.
+    """
+    doc = asciidocstring.parse(
+        """
+        [NOTE.versionadded]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc.version_added is not None
+    assert doc.version_added.version == "1.0"
+
+
+def test_admonition_role_paragraph_shorthand() -> None:
+    """Test [.role] shorthand followed by paragraph admonitions."""
+    # Version added without title
+    doc1 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionadded]
+        NOTE: Added in version 1.0
+        """
+    )
+    assert doc1.has_semantic_sections is True
+    assert doc1.version_added is not None
+    assert doc1.version_added.version == "1.0"
+    assert doc1.version_added.note == "Added in version 1.0"
+
+    # Version added with title (.1.0)
+    doc2 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionadded]
+        .1.0
+        NOTE: Added in version 1.0
+        """
+    )
+    assert doc2.version_added is not None
+    assert doc2.version_added.version == "1.0"
+    assert doc2.version_added.note == "Added in version 1.0"
+
+    # Version added with descriptive title (.Added in v1.0)
+    doc3 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionadded]
+        .Added in v1.0
+        NOTE: Added in version 1.0
+        """
+    )
+    assert doc3.version_added is not None
+    assert doc3.version_added.version == "1.0"
+    assert doc3.version_added.note == "Added in version 1.0"
+
+    # Version changed without title
+    doc4 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionchanged]
+        NOTE: 2.0: Changed default timeout
+        """
+    )
+    assert len(doc4.version_changed) == 1
+    assert doc4.version_changed[0].version == "2.0"
+    assert doc4.version_changed[0].note == "Changed default timeout"
+
+    # Version changed with title
+    doc5 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.versionchanged]
+        .2.0
+        NOTE: Changed default timeout
+        """
+    )
+    assert len(doc5.version_changed) == 1
+    assert doc5.version_changed[0].version == "2.0"
+    assert doc5.version_changed[0].note == "Changed default timeout"
+
+    # Deprecated without title
+    doc6 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.deprecated]
+        WARNING: Deprecated in version 3.0: Use new_api instead
+        """
+    )
+    assert doc6.deprecated is not None
+    assert doc6.deprecated.version == "3.0"
+    assert doc6.deprecated_role is not None
+    assert doc6.deprecated_role.since == "3.0"
+    assert doc6.deprecated_role.replacement == "new_api"
+
+    # Deprecated with title
+    doc7 = asciidocstring.parse(
+        """
+        Function summary.
+
+        [.deprecated]
+        .3.0
+        WARNING: Use new_api instead
+        """
+    )
+    assert doc7.deprecated is not None
+    assert doc7.deprecated.version == "3.0"
+    assert doc7.deprecated_role is not None
+    assert doc7.deprecated_role.since == "3.0"
+    assert doc7.deprecated_role.replacement == "new_api"
+
+
+def test_admonition_role_example_blocks() -> None:
+    """Test [.role] and [NOTE]/[WARNING] variations on example blocks."""
+    # [.versionadded] then [NOTE] without title
+    doc1 = asciidocstring.parse(
+        """
+        [.versionadded]
+        [NOTE]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc1.version_added is not None
+    assert doc1.version_added.version == "1.0"
+    assert doc1.version_added.note == "Added in version 1.0"
+
+    # [NOTE] then [.versionadded] without title
+    doc2 = asciidocstring.parse(
+        """
+        [NOTE]
+        [.versionadded]
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc2.version_added is not None
+    assert doc2.version_added.version == "1.0"
+    assert doc2.version_added.note == "Added in version 1.0"
+
+    # [.versionadded] then [NOTE] with title
+    doc3 = asciidocstring.parse(
+        """
+        [.versionadded]
+        [NOTE]
+        .1.0
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc3.version_added is not None
+    assert doc3.version_added.version == "1.0"
+    assert doc3.version_added.note == "Added in version 1.0"
+
+    # [NOTE] then [.versionadded] with title
+    doc4 = asciidocstring.parse(
+        """
+        [NOTE]
+        [.versionadded]
+        .1.0
+        ====
+        Added in version 1.0
+        ====
+        """
+    )
+    assert doc4.version_added is not None
+    assert doc4.version_added.version == "1.0"
+    assert doc4.version_added.note == "Added in version 1.0"
+
+    # [.versionchanged] on example block
+    doc5 = asciidocstring.parse(
+        """
+        [.versionchanged]
+        [NOTE]
+        .2.0
+        ====
+        Changed default timeout
+        ====
+        """
+    )
+    assert len(doc5.version_changed) == 1
+    assert doc5.version_changed[0].version == "2.0"
+    assert doc5.version_changed[0].note == "Changed default timeout"
+
+    # [.deprecated] on [WARNING] example block
+    doc6 = asciidocstring.parse(
+        """
+        [.deprecated]
+        [WARNING]
+        .3.0
+        ====
+        Deprecated in version 3.0: Use new_api instead
+        ====
+        """
+    )
+    assert doc6.deprecated is not None
+    assert doc6.deprecated.version == "3.0"
+    assert doc6.deprecated_role is not None
+    assert doc6.deprecated_role.since == "3.0"
+    assert doc6.deprecated_role.replacement == "new_api"

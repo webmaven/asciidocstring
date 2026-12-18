@@ -193,7 +193,6 @@ class DeprecationDoc:
     note: str | None = None
 
 
-
 @dataclass
 class DocstringExample:
     """Represent an example or test code block.

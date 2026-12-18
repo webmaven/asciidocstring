@@ -18,6 +18,8 @@ def test_parse_function_docstring() -> None:
     assert "`docstring` (str)::" in doc
     assert "`safe_mode` (bool, optional)::" in doc
     assert "Defaults to `False`." in doc
+    assert "`style` (DocstringStyle, optional)::" in doc
+    assert 'Defaults to `"asciidoc"`.' in doc
     assert "[returns]" in doc
     assert "`AsciiDocStringDocument`::" in doc
     assert "[raises]" in doc
@@ -28,7 +30,7 @@ def test_parse_function_docstring() -> None:
     # Verify self-parsing
     parsed = asciidocstring.parse(doc)
     param_names = [p.name for p in parsed.parameters]
-    assert param_names == ["docstring", "safe_mode"]
+    assert param_names == ["docstring", "safe_mode", "style"]
     assert len(parsed.returns) == 1
     assert parsed.returns[0].type_name == "AsciiDocStringDocument"
 
@@ -70,20 +72,6 @@ def test_asciidocstring_document_init_docstring() -> None:
     assert param_names == ["raw_source", "safe_mode"]
     assert len(parsed.raises) == 1
     assert parsed.raises[0].type_name == "AsciiDocStringParseError"
-
-
-def test_asciidocstring_document_to_rest_docstring() -> None:
-    doc = inspect.getdoc(AsciiDocStringDocument.to_rest)
-    assert doc is not None
-    assert "[returns]" in doc
-    assert "`str`::" in doc
-    assert "[source,python]" in doc
-    assert "----" in doc
-
-    # Verify self-parsing
-    parsed = asciidocstring.parse(doc)
-    assert len(parsed.returns) == 1
-    assert parsed.returns[0].type_name == "str"
 
 
 def test_asciidocstring_document_extract_tests_docstring() -> None:
@@ -128,9 +116,9 @@ def test_asciidocstring_document_properties_docstrings() -> None:
         doc = inspect.getdoc(prop)
         assert doc is not None, f"Docstring missing for property {prop_name}"
         assert "[returns]" in doc, f"[returns] missing in docstring for {prop_name}"
-        assert (
-            expected_term in doc
-        ), f"Expected term '{expected_term}' not in docstring for {prop_name}"
+        assert expected_term in doc, (
+            f"Expected term '{expected_term}' not in docstring for {prop_name}"
+        )
 
         # Verify self-parsing
         parsed = asciidocstring.parse(doc)

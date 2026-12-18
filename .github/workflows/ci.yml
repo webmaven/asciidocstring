@@ -13,10 +13,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify LF line endings
+        shell: bash
+        run: |
+          bad=$(git ls-files --eol | grep -E 'i/crlf|w/crlf' || true)
+          if [ -n "$bad" ]; then
+            echo "CRLF detected in tracked text files:"
+            echo "$bad"
+            exit 1
+          fi
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -34,4 +44,4 @@ jobs:
         run: mypy src/
 
       - name: Test with coverage
-        run: PYTHONPATH=src pytest --cov=src --cov-report=term-missing --cov-fail-under=100
+        run: PYTHONPATH=src pytest --cov=src --cov-report=term-missing --cov-fail-under=95

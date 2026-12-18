@@ -20,9 +20,10 @@ A pure-Python semantic parser, extractor, and translator for Python docstrings w
 
 * *Pure Python & WASM/Pyodide Ready*: Zero C-extensions or native binary dependencies.
 * *Comprehensive Style Guide*: Full specification and authoring guide for writing Python docstrings in AsciiDoc (see link:DOCSTRINGS.adoc[DOCSTRINGS.adoc]).
+* *Unified Multi-Style Parsing*: Parse native AsciiDoc docstrings or automatically detect and ingest Google, NumPy, and Sphinx docstrings via `asciidocstring.parse(docstring, style="auto")` with zero configuration.
 * *Sphinx Integration*: Converts AsciiDoc docstrings into Sphinx-compatible reStructuredText (reST).
 * *Doctest Extraction*: Queries and extracts executable code blocks and interactive prompts (`>>>`).
-* *Semantic Docstring Inspection*: Query structured docstring metadata including parameters, returns, yields, raises, receives, warns, attributes, deprecations, and examples as strongly typed dataclasses.
+* *Semantic Docstring Inspection*: Query structured docstring metadata including parameters, returns, yields, raises, receives, warns, attributes, version lifecycle tracking (`version_added`, `version_changed`), deprecations, and examples as strongly typed dataclasses.
 * *Griffe Ingestion Bridge*: Ingest and parse docstrings via Griffe (Google, NumPy, and Sphinx styles) into AsciiDoc markup and bridge Griffe's AST into structured `AsciiDocStringDocument` models.
 * *Safe Mode & Graceful Fallbacks*: Emits non-blocking warnings (`AsciiDocStringWarning`) with visual error carets during Sphinx builds instead of crashing.
 * *Detailed Diagnostics*: Rich exception reporting with precise line, column, and caret context previews on syntax errors.
@@ -50,15 +51,16 @@ A pure-Python semantic parser, extractor, and translator for Python docstrings w
       ┌───────┼──────────────────────────┬────────────────────────┐
       ▼                                  ▼                        ▼
 ┌───────────┐                      ┌───────────┐            ┌───────────┐
-│ to_rest() │                      │extract_   │            │ Semantic  │
+│  doc.ast  │                      │extract_   │            │ Semantic  │
 │           │                      │  tests()  │            │Properties │
 └─────┬─────┘                      └─────┬─────┘            └─────┬─────┘
       │                                  │                        │
       ▼                                  ▼                        ▼
 ┌───────────┐                      ┌───────────┐            ┌───────────┐
-│Sphinx reST│                      │Executable │            │Structured │
-│           │                      │ Doctests  │            │  Models   │
-└───────────┘                      └───────────┘            └───────────┘
+│Renderers  │                      │Executable │            │Structured │
+│(Sphinx/   │                      │ Doctests  │            │  Models   │
+│ Golem/etc)│                      └───────────┘            └───────────┘
+└───────────┘
 ----
 
 This parsed semantic representation can be used by downstream libraries to:
@@ -116,9 +118,8 @@ docstring = """
 # Parse the raw docstring (automatically cleans leading docstring indentation)
 doc = asciidocstring.parse(docstring)
 
-# Translate the docstring into reStructuredText (reST) for Sphinx
-rest_text = doc.to_rest()
-print(rest_text)
+# Inspect the format-neutral AsciiDoc AST (or pass `doc` to sphinx-asciidoctrine / golem)
+print(doc.ast.plain_text)
 
 # Extract code blocks tagged for doctesting
 test_blocks = doc.extract_tests(language="python")
@@ -168,6 +169,50 @@ for ret in doc.returns:
 
 for exc in doc.raises:
     print(f"Raises {exc.type_name}: {exc.description}")
+----
+
+=== Unified Multi-Style Parsing (`style="auto"`)
+
+`asciidocstring.parse()` supports a `style` parameter (`"asciidoc"`, `"auto"`, `"google"`, `"numpy"`, `"sphinx"`, defaulting to `"asciidoc"`). When `style="auto"` is specified, the parser dynamically coordinates between native AsciiDoc and Griffe docstring ingestion:
+
+1. *Plain Prose Fastpath*: Plain docstrings without structured sections or AsciiDoc syntax bypass secondary passes.
+2. *Pre-emptive Structured Inspection*: When Griffe is available, structured sections in Google, NumPy, or Sphinx styles (such as `Args:`, `Parameters\n----------`, `Returns:`) are automatically detected and converted into semantic sections.
+3. *Native AsciiDoc Fallback*: If the docstring contains authored AsciiDoc syntax (like block attributes `[parameters]`, delimited blocks `----`, or section headers `==`), native AsciiDoc parsing takes precedence.
+4. *Graceful Fallback*: If Griffe is not installed, `style="auto"` falls back directly to native AsciiDoc parsing.
+
+[source,python]
+----
+import asciidocstring
+
+# Automatically parse a Google-style docstring
+doc = asciidocstring.parse("""
+    Compute summary statistics.
+
+    Args:
+        data (list[float]): Input sample data.
+        weights (list[float], optional): Optional observation weights.
+
+    Returns:
+        dict: Mean and variance summary.
+""", style="auto")
+
+assert doc.summary == "Compute summary statistics."
+assert len(doc.parameters) == 2
+assert doc.parameters[0].name == "data"
+assert doc.parameters[0].type_name == "list[float]"
+
+# Automatically parse an authored AsciiDoc docstring
+adoc_doc = asciidocstring.parse("""
+    Compute summary statistics.
+
+    [parameters]
+    `data` (list[float]):: Input sample data.
+
+    [returns]
+    `dict`:: Summary statistics.
+""", style="auto")
+
+assert len(adoc_doc.parameters) == 1
 ----
 
 === Griffe Ingestion & Conversion
@@ -355,6 +400,11 @@ For a complete specification and guide on writing Python docstrings in AsciiDoc�
   ** `attributes` (list[DocstringAttribute]): Documented class/module attributes extracted from `[attributes]` description lists.
   ** `examples` (list[DocstringExample]): Extracted example and test code blocks.
   ** `deprecated` (DocstringDeprecated | None): Deprecation notice extracted from `[deprecated]` admonitions/blocks.
+  ** `version_added` (VersionDoc | None): Version in which the feature was introduced, extracted from `[.versionadded]` admonitions or attribute entries.
+  ** `version_changed` (VersionDoc | None): Version in which the feature was changed, extracted from `[.versionchanged]` admonitions or attribute entries.
+  ** `deprecated_role` (DeprecationDoc | None): Structured deprecation notice extracted from `[.deprecated]` admonitions or attribute entries.
+  ** `is_experimental` (bool): True if marked with experimental attribute or role.
+  ** `has_semantic_sections` (bool): True if any structured semantic sections (parameters, returns, versioning, deprecation, etc.) are present.
   ** `semantics` (SemanticExtractorVisitor): Cached visitor containing all parsed semantic entities.
 
 * `DocstringParam` +
@@ -404,6 +454,19 @@ For a complete specification and guide on writing Python docstrings in AsciiDoc�
   Represents a deprecation notice.
   ** `version` (str | None): Deprecated version.
   ** `reason` (str): Deprecation reason or migration note.
+
+* `VersionDoc` +
+  Represents version lifecycle information (`versionadded` / `versionchanged`).
+  ** `version` (str): Target release version.
+  ** `description` (str): Version change notes or introduction summary.
+  ** `raw_entry` (Any | None): Optional raw AST node reference.
+
+* `DeprecationDoc` +
+  Represents structured deprecation metadata.
+  ** `version` (str | None): Deprecated release version.
+  ** `replacement` (str | None): Recommended replacement API or function name.
+  ** `reason` (str | None): Explanation for deprecation.
+  ** `raw_entry` (Any | None): Optional raw AST node reference.
 
 * `DocstringExample` +
   Represents an example or test code block.

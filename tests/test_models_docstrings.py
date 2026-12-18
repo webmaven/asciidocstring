@@ -80,7 +80,6 @@ def test_docstring_param_docstring() -> None:
     ]
 
 
-
 def test_docstring_return_docstring() -> None:
     doc = inspect.getdoc(DocstringReturn)
     assert doc is not None
@@ -220,4 +219,3 @@ def test_deprecation_doc_docstring() -> None:
     parsed = asciidocstring.parse(doc)
     attr_names = [a.name for a in parsed.attributes]
     assert attr_names == ["since", "replacement", "note"]
-

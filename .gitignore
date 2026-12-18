@@ -4,7 +4,6 @@ __pycache__/
 *$py.class
 
 # Distribution / packaging
-bin/
 build/
 develop-eggs/
 dist/
@@ -49,3 +48,6 @@ Thumbs.db
 # Scratch / generated files
 docs/
 loc-nar.py
+
+# Local trail context graph cache
+.trail/
