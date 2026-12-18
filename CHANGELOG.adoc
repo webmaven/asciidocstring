@@ -7,6 +7,8 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Changed
 
+* **Minimum `asciidoctrine` Dependency:** Raised the minimum required `asciidoctrine` dependency to `>=0.3.0a1`.
+
 * **Full Renderer Neutrality (Issue pass:[#18])**: Relocated `ReSTSerializerVisitor` and `tests/test_renderer.py` into `sphinx-asciidoctrine` (`sphinx_asciidoctrine.rest_serializer`), removed `AsciiDocStringDocument.to_rest()` and `src/asciidocstring/visitors.py`, updated `extract_tests()` to filter `self.semantics.examples` directly, and removed `docutils` from `[project.optional-dependencies].{test,dev}`.
 
 * **P1 Contracts & Semantic Cleanup (Issue pass:[#17])**:
@@ -42,6 +44,8 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Changed
 
+* **Minimum `asciidoctrine` Dependency:** Raised the minimum required `asciidoctrine` dependency to `>=0.3.0a1`.
+
 * **Adoption of Upstream AsciiDoctrine Parser Features (Issues https://github.com/webmaven/asciidoctrine/issues/174[#174], https://github.com/webmaven/asciidoctrine/issues/175[#175], https://github.com/webmaven/asciidoctrine/issues/176[#176])**:
   ** Removed strict xfail tripwires for multiline attribute entry value continuation with trailing backslash (` \`) (#174) and combined style-role shorthand in block attribute lists (`[NOTE.versionadded]`, `[WARNING.deprecated]`) (#176) following upstream AsciiDoctrine support.
   ** Modernized role, positional, and style marker inspections across `SemanticExtractorVisitor`, `TestBlockExtractorVisitor`, and `ReSTSerializerVisitor` to use `node.has_marker(...)` (Phase 2 marker unification).
@@ -53,6 +57,8 @@ This document details all notable changes and releases for `asciidocstring`.
 == [0.1.0a11] - 2026-09-13
 
 === Changed
+
+* **Minimum `asciidoctrine` Dependency:** Raised the minimum required `asciidoctrine` dependency to `>=0.3.0a1`.
 * **Expanded Python Compatibility**: Expanded `requires-python` from `>=3.14` to `>=3.10` in `pyproject.toml` and verified compatibility across Python 3.10, 3.11, 3.12, 3.13, and 3.14.
 
 === Upgraded
