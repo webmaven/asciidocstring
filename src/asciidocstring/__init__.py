@@ -70,7 +70,7 @@ from .semantics import (
     classify_section_title,
 )
 
-__version__ = "0.1.0a11"
+__version__ = "0.2.0a1"
 __all__ = [
     "parse",
     "AsciiDocStringDocument",

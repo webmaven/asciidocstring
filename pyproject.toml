@@ -21,7 +21,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "asciidoctrine>=0.2.0a8",
+    "asciidoctrine>=0.3.0a1",
 ]
 
 [project.optional-dependencies]

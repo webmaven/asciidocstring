@@ -3,7 +3,7 @@
 
 This document details all notable changes and releases for `asciidocstring`.
 
-== [Unreleased]
+== [0.2.0a1] - 2026-12-17
 
 === Changed
 
