@@ -1,0 +1,266 @@
+/* ==========================================================================
+   Malachite Theme for AsciiDoctrine (Golem)
+   Palette: Deep Malachite Green & Burnished Gold
+   Overrides Golem's Three-Layer Design Token System for Light & Dark modes.
+   ========================================================================== */
+
+:root {
+    /* ----------------------------------------------------------------------
+       1. MALACHITE & GOLD PRIMITIVES
+       ---------------------------------------------------------------------- */
+
+    /* Palette: Malachite Green (Primary Brand) */
+    --palette-malachite-50:  #eef8f3;
+    --palette-malachite-100: #d6efe2;
+    --palette-malachite-200: #b0dfc8;
+    --palette-malachite-300: #7cc9a6;
+    --palette-malachite-400: #43ad81;
+    --palette-malachite-500: #208e64;
+    --palette-malachite-600: #157350;
+    --palette-malachite-700: #0f5c40;
+    --palette-malachite-800: #0a4631;
+    --palette-malachite-900: #062f21;
+
+    /* Palette: Burnished Gold (Secondary Accent) */
+    --palette-gold-50:  #fdf9ec;
+    --palette-gold-100: #f9efc9;
+    --palette-gold-200: #f2de94;
+    --palette-gold-300: #e7c65a;
+    --palette-gold-400: #d9aa2b;
+    --palette-gold-500: #be8b18;
+    --palette-gold-600: #9c6e10;
+    --palette-gold-700: #7d550c;
+    --palette-gold-800: #63420b;
+    --palette-gold-900: #4b3108;
+
+    /* Palette: Mineral Neutral (Alabaster / Sage-Stone / Forest-Charcoal) */
+    --palette-mineral-50:  #f8faf8;
+    --palette-mineral-100: #eff4f0;
+    --palette-mineral-200: #e4ece6;
+    --palette-mineral-300: #cad7ce;
+    --palette-mineral-600: #4c6055;
+    --palette-mineral-700: #35473e;
+    --palette-mineral-800: #16211c;
+
+    /* ----------------------------------------------------------------------
+       2. SEMANTIC TOKENS (Light Mode Default)
+       ---------------------------------------------------------------------- */
+
+    /* Surfaces */
+    --bg-canvas:           var(--palette-mineral-50);
+    --bg-surface:          var(--palette-mineral-100);
+    --bg-surface-subtle:   var(--palette-mineral-50);
+    --bg-surface-muted:    var(--palette-mineral-200);
+    --bg-surface-elevated: var(--palette-white);
+    --bg-card:             var(--palette-mineral-100);
+    --bg-code:             var(--palette-mineral-200);
+
+    /* Text */
+    --color-text:           var(--palette-mineral-800);
+    --color-text-primary:   var(--color-text);
+    --color-text-secondary: var(--palette-mineral-700);
+    --color-text-muted:     var(--palette-mineral-600);
+    --color-text-inverse:   var(--palette-white);
+    --color-text-code:      var(--palette-mineral-800);
+
+    /* Brand & Actions (Malachite Primary + Gold Accent) */
+    --color-primary:        var(--palette-malachite-700);
+    --color-primary-hover:  var(--palette-malachite-800);
+    --color-primary-subtle: var(--palette-malachite-100);
+    --color-accent:         var(--palette-gold-600);
+    --color-accent-subtle:  var(--palette-gold-50);
+    --color-link:           var(--palette-malachite-700);
+    --color-link-hover:     var(--palette-gold-700);
+    --color-link-visited:   var(--palette-malachite-900);
+
+    /* Borders */
+    --border-color:   var(--palette-mineral-300);
+    --border-subtle:  var(--palette-mineral-200);
+    --border-focus:   var(--palette-gold-600);
+
+    /* Left-Rail Hierarchy */
+    --border-rail:        var(--border-color);
+    --border-rail-active: var(--color-accent);
+
+    /* Admonitions */
+    --color-note:      var(--palette-malachite-600);
+    --color-tip:       #2c7a4b;
+    --color-important: var(--palette-gold-600);
+    --color-warning:   #b58100;
+    --color-caution:   #a32020;
+
+    /* Code Highlighting Semantic Tokens (Light) */
+    --code-keyword:   var(--palette-malachite-700);
+    --code-function:  var(--palette-gold-700);
+    --code-string:    var(--palette-malachite-600);
+    --code-number:    var(--palette-gold-600);
+    --code-comment:   var(--color-text-muted);
+    --code-builtin:   var(--palette-malachite-800);
+    --code-operator:  var(--palette-gold-700);
+}
+
+/* Explicit Light Theme Switch */
+[data-theme="light"] {
+    --bg-canvas:           var(--palette-mineral-50);
+    --bg-surface:          var(--palette-mineral-100);
+    --bg-surface-subtle:   var(--palette-mineral-50);
+    --bg-surface-muted:    var(--palette-mineral-200);
+    --bg-surface-elevated: var(--palette-white);
+    --bg-card:             var(--palette-mineral-100);
+    --bg-code:             var(--palette-mineral-200);
+
+    --color-text:           var(--palette-mineral-800);
+    --color-text-primary:   var(--palette-mineral-800);
+    --color-text-secondary: var(--palette-mineral-700);
+    --color-text-muted:     var(--palette-mineral-600);
+    --color-text-inverse:   var(--palette-white);
+    --color-text-code:      var(--palette-mineral-800);
+
+    --color-primary:        var(--palette-malachite-700);
+    --color-primary-hover:  var(--palette-malachite-800);
+    --color-primary-subtle: var(--palette-malachite-100);
+    --color-accent:         var(--palette-gold-600);
+    --color-accent-subtle:  var(--palette-gold-50);
+    --color-link:           var(--palette-malachite-700);
+    --color-link-hover:     var(--palette-gold-700);
+    --color-link-visited:   var(--palette-malachite-900);
+
+    --border-color:       var(--palette-mineral-300);
+    --border-subtle:      var(--palette-mineral-200);
+    --border-focus:       var(--palette-gold-600);
+    --border-rail:        var(--border-color);
+    --border-rail-active: var(--color-accent);
+
+    --color-note:      var(--palette-malachite-600);
+    --color-tip:       #2c7a4b;
+    --color-important: var(--palette-gold-600);
+    --color-warning:   #b58100;
+    --color-caution:   #a32020;
+
+    --code-keyword:   var(--palette-malachite-700);
+    --code-function:  var(--palette-gold-700);
+    --code-string:    var(--palette-malachite-600);
+    --code-number:    var(--palette-gold-600);
+    --code-comment:   var(--color-text-muted);
+    --code-builtin:   var(--palette-malachite-800);
+    --code-operator:  var(--palette-gold-700);
+}
+
+/* ==========================================================================
+   Dark Theme Rules (Explicit [data-theme="dark"] & System Media Query)
+   ========================================================================== */
+
+[data-theme="dark"] {
+    --bg-canvas:           #0c1411;
+    --bg-surface:          #121e19;
+    --bg-surface-subtle:   #0c1411;
+    --bg-surface-muted:    #1a2a23;
+    --bg-surface-elevated: #1e3129;
+    --bg-card:             #121e19;
+    --bg-code:             #182620;
+
+    --color-text:           #e6f0ea;
+    --color-text-primary:   #e6f0ea;
+    --color-text-secondary: #bdd1c6;
+    --color-text-muted:     #84a092;
+    --color-text-inverse:   #0c1411;
+    --color-text-code:      #eaf4ee;
+
+    --color-primary:        #34c48a;
+    --color-primary-hover:  #56d9a2;
+    --color-primary-subtle: #0d3324;
+    --color-accent:         #e2b73b;
+    --color-accent-subtle:  #2d240b;
+    --color-link:           #34c48a;
+    --color-link-hover:     #e2b73b;
+    --color-link-visited:   #7cc9a6;
+
+    --border-color:       #263d33;
+    --border-subtle:      #1a2a23;
+    --border-focus:       #e2b73b;
+    --border-rail:        #263d33;
+    --border-rail-active: #e2b73b;
+
+    --color-note:      #34c48a;
+    --color-tip:       #66cc7a;
+    --color-important: #e2b73b;
+    --color-warning:   #eab308;
+    --color-caution:   #f87171;
+
+    --code-keyword:   #56d9a2;
+    --code-function:  #e2b73b;
+    --code-string:    #7cc9a6;
+    --code-number:    #f2de94;
+    --code-comment:   #6b887a;
+    --code-builtin:   #d9aa2b;
+    --code-operator:  #e2b73b;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg-canvas:           #0c1411;
+        --bg-surface:          #121e19;
+        --bg-surface-subtle:   #0c1411;
+        --bg-surface-muted:    #1a2a23;
+        --bg-surface-elevated: #1e3129;
+        --bg-card:             #121e19;
+        --bg-code:             #182620;
+
+        --color-text:           #e6f0ea;
+        --color-text-primary:   #e6f0ea;
+        --color-text-secondary: #bdd1c6;
+        --color-text-muted:     #84a092;
+        --color-text-inverse:   #0c1411;
+        --color-text-code:      #eaf4ee;
+
+        --color-primary:        #34c48a;
+        --color-primary-hover:  #56d9a2;
+        --color-primary-subtle: #0d3324;
+        --color-accent:         #e2b73b;
+        --color-accent-subtle:  #2d240b;
+        --color-link:           #34c48a;
+        --color-link-hover:     #e2b73b;
+        --color-link-visited:   #7cc9a6;
+
+        --border-color:       #263d33;
+        --border-subtle:      #1a2a23;
+        --border-focus:       #e2b73b;
+        --border-rail:        #263d33;
+        --border-rail-active: #e2b73b;
+
+        --color-note:      #34c48a;
+        --color-tip:       #66cc7a;
+        --color-important: #e2b73b;
+        --color-warning:   #eab308;
+        --color-caution:   #f87171;
+
+        --code-keyword:   #56d9a2;
+        --code-function:  #e2b73b;
+        --code-string:    #7cc9a6;
+        --code-number:    #f2de94;
+        --code-comment:   #6b887a;
+        --code-builtin:   #d9aa2b;
+        --code-operator:  #e2b73b;
+    }
+}
+
+/* ==========================================================================
+   Malachite Architectural Accents (Gold Trim & Header)
+   ========================================================================== */
+
+#golem-header {
+    border-bottom: 2px solid var(--color-accent);
+}
+
+#golem-header h1 a {
+    color: var(--color-primary);
+}
+
+#golem-header h1 a:hover {
+    color: var(--color-accent);
+}
+
+.golem-nav a.active,
+.golem-nav a[aria-current="page"] {
+    border-left-color: var(--color-accent);
+}

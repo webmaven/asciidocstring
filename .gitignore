@@ -51,3 +51,7 @@ loc-nar.py
 
 # Local trail context graph cache
 .trail/
+
+# Golem docs build artifacts
+.golem/
+docs/api/

@@ -25,6 +25,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+docs = ["golem-docs>=0.2.0a1"]
 griffe = ["griffe>=1.0.0"]
 test = [
     "pytest",
@@ -88,3 +89,31 @@ show_missing = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.golem.site]
+title = "AsciiDocstring Documentation"
+author = "Michael R. Bernstein"
+
+[tool.golem.build]
+content_dir = "docs"
+output_dir = "dist"
+theme = "malachite"
+
+[tool.golem.plugins]
+plugins = [
+    "golem.plugins.apidoc",
+    "golem.plugins.source_links:SourceLinksPlugin",
+    "golem.plugins.nav_helpers:NavigationHelpersPlugin",
+]
+
+[tool.golem.plugins.source_links]
+branch = "main"
+docs_dir = "docs"
+
+[tool.golem.plugins.nav_helpers]
+home_title = "Home"
+
+[tool.golem.api]
+packages = ["asciidocstring"]
+output_dir = "api"
+max_resolve_depth = 0

@@ -3,6 +3,12 @@
 
 This document details all notable changes and releases for `asciidocstring`.
 
+== Unreleased
+
+=== Changed
+
+* **Documentation Portal (Golem Migration):** Migrated documentation build to Golem (`[tool.golem]` in `pyproject.toml`), added GitHub Pages deployment workflow (`.github/workflows/deploy-docs.yml`), and adopted the shared **Malachite** green/gold theme (`themes/malachite/`).
+
 == [0.2.0a1] - 2026-12-17
 
 === Added
@@ -141,7 +147,7 @@ This document details all notable changes and releases for `asciidocstring`.
 
 === Added
 * **Safe Parsing Mode**: Introduced a `safe_mode` parameter to `parse()` and `AsciiDocStringDocument`. When `safe_mode=True`, syntax errors and general parsing failures emit a non-blocking `AsciiDocStringWarning` and return a rich structured fallback AST.
-* **Inline Caret Fallback**: The fallback warning AST compiles to a standard Sphinx-compatible `.. warning::` admonition block enclosing a pre-formatted `.. code-block:: asciidoc` block with a dynamically inserted caret cursor pointing to the exact column of the syntax error.
+* **Inline Caret Fallback**: The fallback warning AST compiles to a standard Sphinx-compatible `.. warning::` admonition block enclosing a pre-formatted `.. code-block:&#58; asciidoc` block with a dynamically inserted caret cursor pointing to the exact column of the syntax error.
 * **API Warning Class**: Exposed `AsciiDocStringWarning` at the package-level.
 
 === Fixed
